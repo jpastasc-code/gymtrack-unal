@@ -25,9 +25,6 @@ export function AccesoGimnasio() {
             <p className="font-semibold" role="status">
               {abierto ? 'Estás dentro del gimnasio' : acceso?.salidaAutomatica ? 'Salida registrada automáticamente' : acceso ? 'Salida registrada' : 'Sin entrada registrada'}
             </p>
-            <p className="mt-1 text-sm text-grafito">
-              {data.aforo === 1 ? '1 persona dentro' : `${data.aforo} personas dentro`}
-            </p>
             {!id && <p className="mt-1 text-sm text-grafito">Puedes registrar tu entrada al comenzar tu próxima franja reservada.</p>}
           </div>
           {id && (

@@ -3,6 +3,7 @@ import { IconoFlecha } from '../../components/iconos'
 import { useEstadoApi } from '../../lib/api/sistema'
 import { usePermisos } from '../auth/permisos'
 import { useSesion } from '../auth/sesion'
+import { AforoGimnasio } from '../gimnasio/AforoGimnasio'
 import { FilaIrAlPanel } from '../panel/CambioModo'
 
 const SECCIONES = [
@@ -52,6 +53,7 @@ export function InicioPage() {
         </Link>
 
         <div className="md:mt-8 lg:col-span-5 lg:mt-0">
+          <AforoGimnasio className="mx-5 my-5 md:mx-0 lg:mt-0" />
           <nav aria-label="Más secciones">
             <ul className="md:grid md:grid-cols-2 md:gap-x-8 md:border-t md:border-linea lg:block">
               {esPersonal && (

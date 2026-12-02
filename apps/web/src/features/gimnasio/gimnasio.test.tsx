@@ -1,6 +1,6 @@
-import { screen, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { PERFIL_DEPORTES, renderApp, simularApi } from '../../test/renderApp'
 import { GIMNASIO_BASE } from '../../test/gimnasioFalso'
 import { crearSupabaseFalso } from '../../test/supabaseFalso'
@@ -147,5 +147,52 @@ describe('acceso al gimnasio (GYMM-32)', () => {
     renderApp('/reservas/gimnasio')
     expect(await screen.findByText('Salida registrada automáticamente')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Registrar salida' })).not.toBeInTheDocument()
+  })
+})
+
+describe('aforo del gimnasio en vivo (GYMM-33)', () => {
+  class CanalFalso extends EventTarget {
+    static ultimo: CanalFalso
+    enviar = vi.fn()
+    send = this.enviar
+    close = vi.fn()
+
+    constructor() {
+      super()
+      CanalFalso.ultimo = this
+    }
+  }
+
+  beforeEach(() => vi.stubGlobal('WebSocket', CanalFalso))
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('muestra el aforo en Inicio y cambia el nivel al recibir una actualización', async () => {
+    simularApi({ gimnasio: { ...GIMNASIO_BASE, aforo: { presentes: 2, capacidad: 10, nivel: 'BAJO' } } })
+    const router = renderApp('/')
+    const panel = within(await screen.findByRole('region', { name: 'Aforo del gimnasio' }))
+    expect(await panel.findByText('Ocupación baja')).toBeInTheDocument()
+    expect(panel.getByText('2 personas dentro')).toBeInTheDocument()
+    await waitFor(() => expect(CanalFalso.ultimo).toBeDefined())
+    const canal = CanalFalso.ultimo
+    act(() => canal.dispatchEvent(new Event('open')))
+    expect(canal.enviar).toHaveBeenCalledWith(expect.any(String))
+    await act(async () => {
+      canal.dispatchEvent(new MessageEvent('message', { data: JSON.stringify({ presentes: 8, capacidad: 10, nivel: 'ALTO' }) }))
+    })
+    expect(await panel.findByText('Ocupación alta')).toBeInTheDocument()
+    expect(panel.getByText('8 personas dentro')).toBeInTheDocument()
+    expect(panel.getByText('En vivo')).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/')
+
+    act(() => canal.dispatchEvent(new CloseEvent('close', { code: 1006 })))
+    expect(await panel.findByText('Actualización periódica')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('link', { name: 'Reservas' }))
+    expect(canal.close).toHaveBeenCalled()
+  })
+
+  it('muestra fuera de horario en la pantalla de gimnasio', async () => {
+    simularApi({ gimnasio: { ...GIMNASIO_BASE, aforo: { presentes: 0, capacidad: null, nivel: null } } })
+    renderApp('/reservas/gimnasio')
+    expect(await screen.findByText('Sin franja activa en este momento.')).toBeInTheDocument()
   })
 })
