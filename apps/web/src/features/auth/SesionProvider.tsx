@@ -56,6 +56,7 @@ export function SesionProvider({ children }: { children: ReactNode }) {
 
   // Si el API dice que el token ya no sirve, la sesión local tampoco.
   const errorPerfil = consultaPerfil.error instanceof ApiError ? consultaPerfil.error : null
+  const refetchPerfil = consultaPerfil.refetch
   useEffect(() => {
     if (errorPerfil?.status === 401) void cerrarSesion()
   }, [errorPerfil, cerrarSesion])
@@ -78,10 +79,11 @@ export function SesionProvider({ children }: { children: ReactNode }) {
       perfil: consultaPerfil.data ?? null,
       cargandoPerfil: consultaPerfil.isPending && !!idUsuario,
       errorPerfil,
+      reintentarPerfil: () => void refetchPerfil(),
       iniciarSesion,
       cerrarSesion,
     }),
-    [estado, session, consultaPerfil.data, consultaPerfil.isPending, idUsuario, errorPerfil, iniciarSesion, cerrarSesion],
+    [estado, session, consultaPerfil.data, consultaPerfil.isPending, idUsuario, errorPerfil, refetchPerfil, iniciarSesion, cerrarSesion],
   )
 
   return <ContextoSesion.Provider value={valor}>{children}</ContextoSesion.Provider>

@@ -148,6 +148,9 @@ describe('cambio de modo (GYMM-47)', () => {
 
     await router.navigate('/panel')
     expect(await screen.findByRole('heading', { name: 'No pudimos comprobar tus permisos' })).toBeInTheDocument()
+    // Es un error, no una espera: se anuncia como alerta y deja reintentar sin salir de la pantalla.
+    expect(screen.getByRole('alert')).toHaveTextContent('Revisa tu conexión')
+    expect(screen.getByRole('button', { name: 'Intentar de nuevo' })).toBeInTheDocument()
   }, 15_000)
 })
 
