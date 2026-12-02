@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { apiFetch } from '../../lib/api/client'
 
 /** TUYA: ya tienes un cupo; LLENA: no quedan cupos; PASADA: la franja ya terminó. */
-export type EstadoFranjaGimnasio = 'DISPONIBLE' | 'LLENA' | 'TUYA' | 'PASADA'
+export type EstadoFranjaGimnasio = 'DISPONIBLE' | 'LLENA' | 'TUYA' | 'USADA' | 'PASADA'
 
 export interface FranjaConCupo {
   id: string
@@ -55,6 +55,7 @@ export function useDisponibilidadGimnasio() {
   return useQuery({
     queryKey: [...CLAVE, 'disponibilidad'],
     queryFn: ({ signal }) => apiFetch<DisponibilidadGimnasio>('/gimnasio/disponibilidad', { signal }),
+    refetchInterval: 30_000,
   })
 }
 
@@ -62,6 +63,7 @@ export function useMisReservasGimnasio() {
   return useQuery({
     queryKey: [...CLAVE, 'reservas', 'mias'],
     queryFn: ({ signal }) => apiFetch<ReservaGimnasio[]>('/gimnasio/reservas/mias', { signal }),
+    refetchInterval: 30_000,
   })
 }
 
@@ -104,5 +106,39 @@ export function useCambiarCupo() {
     mutationFn: ({ id, cupoMaximo }: { id: string; cupoMaximo: number }) =>
       apiFetch<FranjaGimnasio>(`/gimnasio/franjas/${id}`, { method: 'PATCH', body: { cupoMaximo } }),
     onSuccess: invalidar,
+  })
+}
+
+export interface RegistroAcceso {
+  id: string
+  reservaId: string | null
+  entrada: string
+  salida: string | null
+  salidaAutomatica: boolean
+}
+
+export interface AccesoActual {
+  acceso: RegistroAcceso | null
+  reservaDisponibleId: string | null
+  aforo: number
+}
+
+export function useAccesoActual() {
+  return useQuery({
+    queryKey: [...CLAVE, 'accesos', 'actual'],
+    queryFn: ({ signal }) => apiFetch<AccesoActual>('/gimnasio/accesos/actual', { signal }),
+    refetchInterval: 15_000,
+  })
+}
+
+export function useRegistrarAcceso() {
+  const invalidar = useInvalidarGimnasio()
+  return useMutation({
+    mutationFn: ({ entrada, id }: { entrada: boolean; id: string }) =>
+      apiFetch<RegistroAcceso | void>(
+        entrada ? `/gimnasio/reservas/${id}/check-in` : `/gimnasio/accesos/${id}/check-out`,
+        { method: 'POST' },
+      ),
+    onSettled: invalidar,
   })
 }

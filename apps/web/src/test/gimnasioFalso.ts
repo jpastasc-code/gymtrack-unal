@@ -1,4 +1,4 @@
-import type { DiaGimnasio, FranjaGimnasio, ReservaGimnasio } from '../features/gimnasio/api'
+import type { AccesoActual, DiaGimnasio, FranjaGimnasio, ReservaGimnasio } from '../features/gimnasio/api'
 
 /** Estado inicial del gimnasio simulado (GYMM-27). */
 export interface GimnasioSimulado {
@@ -7,6 +7,8 @@ export interface GimnasioSimulado {
   franjas?: FranjaGimnasio[]
   /** Código de error para GET /api/gimnasio/disponibilidad. */
   error?: number
+  acceso?: AccesoActual
+  errorEntrada?: string
 }
 
 /** Martes 10 y miércoles 11 de noviembre de 2026: dos franjas por día. */
@@ -46,8 +48,29 @@ export function crearGimnasioFalso(inicial: GimnasioSimulado) {
   const mias: ReservaGimnasio[] = structuredClone(inicial.mias ?? [])
   const franjas: FranjaGimnasio[] = structuredClone(inicial.franjas ?? [])
   let siguiente = 0
+  const acceso = structuredClone(inicial.acceso ?? { acceso: null, aforo: 0, reservaDisponibleId: null })
 
   return (pathname: string, metodo: string, init?: RequestInit): Response | null => {
+    if (pathname === '/api/gimnasio/accesos/actual') return json(acceso)
+    if (metodo === 'POST' && pathname === `/api/gimnasio/reservas/${acceso.reservaDisponibleId}/check-in`) {
+      if (inicial.errorEntrada) return json({ message: inicial.errorEntrada }, 409)
+      acceso.acceso = {
+        id: 'ac1', reservaId: acceso.reservaDisponibleId, entrada: '2026-11-10T23:00:00Z', salida: null, salidaAutomatica: false,
+      }
+      acceso.reservaDisponibleId = null
+      acceso.aforo += 1
+      return json(acceso.acceso, 201)
+    }
+    if (metodo === 'POST' && acceso.acceso && pathname === `/api/gimnasio/accesos/${acceso.acceso.id}/check-out`) {
+      acceso.acceso.salida = '2026-11-10T23:15:00Z'
+      acceso.aforo -= 1
+      const i = mias.findIndex((r) => r.id === acceso.acceso?.reservaId)
+      if (i !== -1) mias.splice(i, 1)
+      for (const f of dias.flatMap((d) => d.franjas).filter((f) => f.reservaId === acceso.acceso?.reservaId)) {
+        Object.assign(f, { libres: f.libres + 1, estado: 'USADA', reservaId: undefined })
+      }
+      return new Response(null, { status: 204 })
+    }
     if (pathname === '/api/gimnasio/disponibilidad') {
       if (inicial.error) return json({ message: 'El servidor tuvo un problema. Intenta de nuevo.' }, inicial.error)
       return json({ hoy: dias[0].fecha, dias })

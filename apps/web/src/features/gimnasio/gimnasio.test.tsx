@@ -99,3 +99,53 @@ describe('reserva de cupo en el gimnasio (GYMM-27)', () => {
     expect(within(alerta).getByRole('button', { name: 'Intentar de nuevo' })).toBeInTheDocument()
   })
 })
+
+describe('acceso al gimnasio (GYMM-32)', () => {
+  it('registra entrada y salida, actualiza el aforo y muestra el cupo liberado', async () => {
+    const gimnasio = structuredClone(GIMNASIO_BASE)
+    gimnasio.acceso = { aforo: 0, acceso: null, reservaDisponibleId: 'rg1' }
+    gimnasio.mias = [{ id: 'rg1', fecha: '2026-11-10', diaSemana: 2, horaInicio: '18:00', horaFin: '19:00' }]
+    Object.assign(gimnasio.dias[0].franjas[1], { estado: 'TUYA', reservaId: 'rg1' })
+    simularApi({ gimnasio })
+    renderApp('/reservas/gimnasio')
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Registrar entrada' }))
+    expect(await screen.findByText('Estás dentro del gimnasio')).toBeInTheDocument()
+    expect(await screen.findByText('1 persona dentro')).toBeInTheDocument()
+    await userEvent.click(await screen.findByRole('button', { name: 'Registrar salida' }))
+    expect(await screen.findByText('Liberaste tu cupo.')).toBeInTheDocument()
+    expect(await screen.findByText('0 personas dentro')).toBeInTheDocument()
+    expect(await franjas().findByText('Cupo liberado')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Registrar entrada' })).not.toBeInTheDocument()
+  })
+
+  it('muestra el conflicto del servidor y permite volver a intentar la entrada', async () => {
+    simularApi({
+      gimnasio: {
+        ...GIMNASIO_BASE,
+        acceso: { aforo: 0, acceso: null, reservaDisponibleId: 'rg1' },
+        errorEntrada: 'Necesitas una reserva confirmada en la franja actual.',
+      },
+    })
+    renderApp('/reservas/gimnasio')
+    await userEvent.click(await screen.findByRole('button', { name: 'Registrar entrada' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Necesitas una reserva confirmada en la franja actual.')
+    expect(screen.getByRole('button', { name: 'Registrar entrada' })).toBeEnabled()
+  })
+
+  it('muestra el cierre automático sin ofrecer otra salida', async () => {
+    simularApi({
+      gimnasio: {
+        ...GIMNASIO_BASE,
+        acceso: {
+          aforo: 0,
+          reservaDisponibleId: null,
+          acceso: { id: 'ac1', reservaId: 'rg1', entrada: '2026-11-10T23:00:00Z', salida: '2026-11-11T00:00:00Z', salidaAutomatica: true },
+        },
+      },
+    })
+    renderApp('/reservas/gimnasio')
+    expect(await screen.findByText('Salida registrada automáticamente')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Registrar salida' })).not.toBeInTheDocument()
+  })
+})
