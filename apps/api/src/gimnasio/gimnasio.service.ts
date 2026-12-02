@@ -6,7 +6,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { tienePermiso } from '@gymtrack/shared';
-import type { FranjaGimnasio, Rol } from '../generated/prisma/client';
+import type { FranjaGimnasio, Prisma, Rol } from '../generated/prisma/client';
 import {
   diaSemanaIso,
   esFechaValida,
@@ -21,8 +21,8 @@ import type {
   CrearReservaGimnasioDto,
 } from './gimnasio.dto';
 
-/** TUYA: tienes un cupo reservado; LLENA: no quedan cupos; PASADA: ya terminó. */
-export type EstadoFranjaGimnasio = 'DISPONIBLE' | 'LLENA' | 'TUYA' | 'PASADA';
+/** TUYA: tienes un cupo; USADA: ya lo liberaste al salir; PASADA: la franja terminó. */
+export type EstadoFranjaGimnasio = 'DISPONIBLE' | 'LLENA' | 'TUYA' | 'USADA' | 'PASADA';
 
 /** Días que se pueden reservar, contando hoy (DT-15). */
 export const DIAS_PARA_RESERVAR = 7;
@@ -138,7 +138,13 @@ export class GimnasioService {
           estado: 'CONFIRMADA',
           fecha: { gte: aDate(hoy), lte: aDate(fechas.at(-1)!) },
         },
-        select: { id: true, franjaId: true, fecha: true, usuarioId: true },
+        select: {
+          id: true,
+          franjaId: true,
+          fecha: true,
+          usuarioId: true,
+          accesos: { where: { salida: { not: null } }, select: { id: true }, take: 1 },
+        },
       }),
     ]);
 
@@ -157,12 +163,15 @@ export class GimnasioService {
               const horaFin = horaDeTime(f.horaFin);
               const deLaFranja = delDia.filter((r) => r.franjaId === f.id);
               const mia = deLaFranja.find((r) => r.usuarioId === usuarioId);
-              const libres = Math.max(0, f.cupoMaximo - deLaFranja.length);
+              const reservados = deLaFranja.filter((r) => r.accesos.length === 0).length;
+              const libres = Math.max(0, f.cupoMaximo - reservados);
               const estado: EstadoFranjaGimnasio =
                 instanteEnColombia(fecha, horaFin) <= ahora
                   ? 'PASADA'
                   : mia
-                    ? 'TUYA'
+                    ? mia.accesos.length > 0
+                      ? 'USADA'
+                      : 'TUYA'
                     : libres === 0
                       ? 'LLENA'
                       : 'DISPONIBLE';
@@ -229,6 +238,7 @@ export class GimnasioService {
             franjaId: franja.id,
             fecha: aDate(dto.fecha),
             estado: 'CONFIRMADA',
+            accesos: { none: { salida: { not: null } } },
           },
         });
         if (ocupados >= franja.cupoMaximo) {
@@ -262,6 +272,7 @@ export class GimnasioService {
         usuarioId,
         estado: 'CONFIRMADA',
         fecha: { gte: aDate(fechaEnColombia(ahora)) },
+        accesos: { none: { salida: { not: null } } },
       },
       include: { franja: true },
     });
@@ -283,9 +294,21 @@ export class GimnasioService {
   async cancelar(
     id: string,
     usuario: { id: string; rol: Rol },
-    ahora = new Date(),
+    instante?: Date,
   ): Promise<void> {
-    const reserva = await this.prisma.reservaGimnasio.findUnique({
+    await this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM reserva_gimnasio WHERE id = ${id}::uuid FOR UPDATE`;
+      await this.cancelarReserva(tx, id, usuario, instante ?? new Date());
+    });
+  }
+
+  private async cancelarReserva(
+    tx: Prisma.TransactionClient,
+    id: string,
+    usuario: { id: string; rol: Rol },
+    ahora: Date,
+  ): Promise<void> {
+    const reserva = await tx.reservaGimnasio.findUnique({
       where: { id },
       include: { franja: true },
     });
@@ -308,7 +331,7 @@ export class GimnasioService {
         'Esa franja ya empezó, así que la reserva no se puede cancelar.',
       );
     }
-    await this.prisma.reservaGimnasio.updateMany({
+    await tx.reservaGimnasio.updateMany({
       where: { id, estado: 'CONFIRMADA' },
       data: { estado: 'CANCELADA', canceladaEn: ahora },
     });
