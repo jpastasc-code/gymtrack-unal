@@ -116,6 +116,9 @@ pnpm dev:web   # Frontend en http://localhost:5173
 | GET, POST | `/api/cancha/franjas` | Lista y crea las franjas semanales de la cancha (`GESTIONAR_CANCHA`). |
 | PATCH, DELETE | `/api/cancha/franjas/:id` | Habilita, deshabilita o elimina una franja de la cancha (`GESTIONAR_CANCHA`). |
 | POST   | `/api/gimnasio/reservas/:id/cancelar` | Cancela un cupo del gimnasio antes de que empiece la franja (quien lo reservó o quien tiene `GESTIONAR_CUPOS_GIMNASIO`). |
+| GET | `/api/gimnasio/accesos/actual` | Mi acceso de hoy, reserva disponible para entrar y número de personas dentro. |
+| POST | `/api/gimnasio/reservas/:id/check-in` | Registra la entrada con una reserva propia en curso. |
+| POST | `/api/gimnasio/accesos/:id/check-out` | Registra la salida y libera el cupo de la reserva. |
 | GET    | `/api/gimnasio/franjas` | Franjas del gimnasio con su cupo (`GESTIONAR_CUPOS_GIMNASIO`). |
 | PATCH  | `/api/gimnasio/franjas/:id` | Cambia el cupo de una franja del gimnasio (`GESTIONAR_CUPOS_GIMNASIO`). |
 
