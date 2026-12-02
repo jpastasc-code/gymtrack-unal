@@ -4,6 +4,7 @@ import { Chip } from '../../components/Chip'
 import { AVISO, AVISO_EXITO, VACIO } from '../../components/estilos'
 import { Pantalla } from '../../components/Pantalla'
 import { NOMBRE_DIA, diaYMes } from '../cancha/api'
+import { AccesoGimnasio } from './AccesoGimnasio'
 import {
   useCancelarCupo,
   useDisponibilidadGimnasio,
@@ -49,6 +50,7 @@ export function ReservaGimnasioPage() {
 
   return (
     <Pantalla titulo="Gimnasio" volverA="/reservas" estrecha>
+      <AccesoGimnasio />
 
       {/* Al cancelar, el aviso de una reserva ya cancelada deja de tener sentido. */}
       <MisReservas onCancelada={() => setAviso(null)} />
@@ -112,6 +114,8 @@ export function ReservaGimnasioPage() {
                   {f.estado === 'TUYA' ? (
                     // Verde: lo que la persona eligió, con texto negro (sistema de diseño).
                     <span className="rounded-full bg-verde px-4 py-2 font-semibold text-negro">Tu cupo</span>
+                  ) : f.estado === 'USADA' ? (
+                    <span className="text-grafito">Cupo liberado</span>
                   ) : f.estado === 'DISPONIBLE' ? (
                     <Boton
                       variante="secundario"
