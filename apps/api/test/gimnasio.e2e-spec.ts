@@ -17,6 +17,7 @@ const FRANJA = 'aaaaaaaa-0000-4000-8000-000000000001';
 const HOY = '2026-11-10';
 const MANANA = sumarDias(HOY, 1);
 const HOY_FRANJA = 'aaaaaaaa-0000-4000-8000-000000000002';
+const AFORO = '/gimnasio/aforo';
 const ACCESO = '/gimnasio/accesos/actual';
 const checkIn = (id: string) => `/gimnasio/reservas/${id}/check-in`;
 const checkOut = (id: string) => `/gimnasio/accesos/${id}/check-out`;
@@ -360,5 +361,30 @@ describe('Reserva de cupo en el gimnasio (e2e)', () => {
       salidaAutomatica: true,
     });
     await como('deportista').post(checkOut(db.accesos()[0].id)).expect(409);
+  });
+
+  it('protege la consulta de aforo y no cuenta una reserva sin entrada', async () => {
+    await request(app.getHttpServer()).get('/api/gimnasio/aforo').expect(401);
+    await como('sin-perfil').get(AFORO).expect(403);
+    await como('deportista').get(AFORO).expect(200, { presentes: 0, capacidad: null, nivel: null });
+    const reserva = await reservarHoy();
+    jest.setSystemTime(instanteEnColombia(HOY, '10:00'));
+    await como('otra').get(AFORO).expect(200, { presentes: 0, capacidad: 1, nivel: 'BAJO' });
+    const { body } = await como('deportista').post(checkIn(reserva)).expect(201);
+    await como('otra').get(AFORO).expect(200, { presentes: 1, capacidad: 1, nivel: 'ALTO' });
+    await como('deportista').post(checkOut(body.id as string)).expect(204);
+    await como('otra').get(AFORO).expect(200, { presentes: 0, capacidad: 1, nivel: 'BAJO' });
+  });
+
+  it('excluye el acceso vencido antes de que el servidor registre la salida', async () => {
+    const reserva = await reservarHoy();
+    jest.setSystemTime(instanteEnColombia(HOY, '10:00'));
+    await como('deportista').post(checkIn(reserva)).expect(201);
+    await como('personal').patch(`/gimnasio/franjas/${HOY_FRANJA}`, { activa: false }).expect(200);
+    await como('otra').get(AFORO).expect(200, { presentes: 1, capacidad: 1, nivel: 'ALTO' });
+
+    jest.setSystemTime(instanteEnColombia(HOY, '11:00'));
+    expect(db.accesos()[0].salida).toBeNull();
+    await como('otra').get(AFORO).expect(200, { presentes: 0, capacidad: null, nivel: null });
   });
 });

@@ -179,6 +179,20 @@ export function crearGimnasioEnMemoria(
       ),
     },
     franjaGimnasio: {
+      findFirst: jest.fn(({ where }: {
+        where: NonNullable<FiltroReserva['franja']> & {
+          diaSemana: number;
+          OR: [unknown, { reservas: { some: Parameters<typeof filtrar>[0] } }];
+        };
+      }) => {
+        const candidatas = franjas.map(franjaPrisma).filter((f) =>
+          f.diaSemana === where.diaSemana &&
+          f.horaInicio <= where.horaInicio!.lte &&
+          f.horaFin > where.horaFin!.gt! &&
+          (f.activa || filtrar({ ...where.OR[1].reservas.some, franjaId: f.id }).length > 0),
+        );
+        return Promise.resolve(candidatas.sort((a, b) => b.cupoMaximo - a.cupoMaximo)[0] ?? null);
+      }),
       findMany: jest.fn(({ where }: { where?: { activa?: boolean } } = {}) =>
         Promise.resolve(
           franjas

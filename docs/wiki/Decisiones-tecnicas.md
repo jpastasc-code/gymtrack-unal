@@ -356,3 +356,9 @@ Ejemplo, con la deportista del seed: 62,5 kg, 24,5 % de grasa, actividad moderad
 Una reserva confirmada admite una entrada durante su franja en hora de Colombia. El cierre libera el cupo para otra persona y conserva la reserva como historial. La persona puede reservar otra franja para volver a entrar.
 
 El API revisa los accesos vencidos cada 30 segundos y guarda como salida la hora de fin de la franja. La consulta de aforo excluye accesos vencidos desde esa hora, incluso mientras la actualización está pendiente. Al reiniciar, el API recupera los cierres pendientes en el siguiente ciclo.
+
+## DT-18 · Aforo actual del gimnasio (GYMM-33)
+
+Una persona cuenta si tiene un acceso abierto y su reserva confirmada está dentro de su franja. La franja usa hora de Colombia e incluye el inicio hasta antes del fin. El mismo criterio se usa en el registro de acceso y en la consulta de aforo.
+
+El cupo de referencia es el mayor de las franjas en curso que estén habilitadas o conserven reservas vigentes. Las franjas comparten el mismo gimnasio. Se muestra ocupación baja por debajo del 50 %, media desde el 50 % y alta desde el 80 %. Fuera de horario, el nivel y el cupo son nulos.
