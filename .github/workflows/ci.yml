@@ -134,7 +134,20 @@ jobs:
         working-directory: apps/web
         run: pnpm exec playwright install --with-deps chromium
 
-      - name: Pruebas E2E (levanta la app en modo demo)
+      # La demo va en su propio paso: si Playwright la levanta, en Linux no logra cerrar el API,
+      # la web y el simulador de auth (corren en sus propios grupos de procesos) y el job se cuelga.
+      # Al terminar el job, GitHub cierra los procesos que queden.
+      - name: Levantar la app en modo demo
+        run: |
+          pnpm demo > demo.log 2>&1 &
+          for i in $(seq 1 150); do
+            curl -sf http://localhost:5173/api/health > /dev/null && exit 0
+            sleep 2
+          done
+          cat demo.log
+          exit 1
+
+      - name: Pruebas E2E
         run: pnpm run test:e2e:web
 
       - name: Guardar el reporte si fallan
@@ -142,5 +155,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: reporte-playwright
-          path: apps/web/playwright-report/
+          path: |
+            apps/web/playwright-report/
+            demo.log
           retention-days: 7

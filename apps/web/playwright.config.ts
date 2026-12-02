@@ -33,7 +33,8 @@ export default defineConfig({
     cwd: '../..',
     // La salud del API a través del proxy de la web: la web sola arranca antes que el API.
     url: 'http://localhost:5173/api/health',
-    reuseExistingServer: !CI,
+    // En el CI la demo se levanta en un paso aparte (ver .github/workflows/ci.yml).
+    reuseExistingServer: true,
     // La primera vez la demo aplica migraciones y seed antes de levantar el API.
     timeout: 300_000,
     stdout: 'pipe',
