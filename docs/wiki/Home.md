@@ -9,6 +9,7 @@ Documentación viva del equipo. Vive en el repositorio (`docs/wiki/`) para que c
 | [Sistema de diseño](Sistema-de-diseno.md) | La estética de la app: colores, tipografía, componentes, patrones de pantalla y qué no hacer. |
 | [Decisiones técnicas](Decisiones-tecnicas.md) | Registro de decisiones: stack, Supabase Auth, Prisma, fórmulas nutricionales, credenciales UNAL… |
 | [Proceso de sprint](Proceso-de-sprint.md) | Estimación, inicio y cierre de sprint, y registro de la velocidad. |
+| [Guion de la demo final](Guion-demo-final.md) | Recorrido de 15 minutos por la app, preparación, plan B y preguntas probables. |
 | [Modelo de datos](../modelo-de-datos.md) | Diagrama entidad-relación y reglas de la base de datos. |
 
 Otros recursos:
