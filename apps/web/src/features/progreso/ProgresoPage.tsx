@@ -7,7 +7,7 @@ import { Pantalla } from '../../components/Pantalla'
 import { NOMBRE_GRUPO } from '../rutinas/ejercicios/api'
 import { formatoFecha, formatoSerie, useEjerciciosConHistorico, type EjercicioConHistorico } from './api'
 
-// Usa Recharts, que pesa: se descarga aparte (DT-17).
+// Usa Recharts, que pesa: se descarga aparte (DT-18).
 const EvolucionMedidas = lazy(() => import('./EvolucionMedidas').then((m) => ({ default: m.EvolucionMedidas })))
 
 /**
