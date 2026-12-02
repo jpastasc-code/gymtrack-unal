@@ -25,6 +25,9 @@ Cada decisión que afecta a todo el equipo queda aquí: qué se decidió, por qu
 | DT-14 | Registro de series sin conexión e idempotente | Propuesta | 2026-11-04 |
 | DT-15 | Reglas de la reserva de cupo en el gimnasio | Propuesta | 2026-11-10 |
 | DT-16 | Permisos por rol y panel del personal | Propuesta | 2026-11-21 |
+| DT-17 | Acceso y ocupación del gimnasio (GYMM-32) | Aceptada | 2026-12-01 |
+| DT-18 | Gráficas de progreso con Recharts, calculadas en la web | Aceptada | 2026-11-25 |
+| DT-19 | Aforo actual del gimnasio (GYMM-33) | Propuesta | 2026-12-01 |
 
 ---
 
@@ -74,7 +77,7 @@ Cada decisión que afecta a todo el equipo queda aquí: qué se decidió, por qu
 - Accedemos con Prisma 7 y el adaptador `@prisma/adapter-pg`.
 
 **Por qué:**
-- Supabase trae PostgreSQL administrado, Auth y Realtime (para el aforo, GYMM-33) sin montar servidores.
+- Supabase trae PostgreSQL administrado, Auth y Realtime sin montar servidores.
 - Prisma nos da tipos generados y migraciones versionadas.
 
 **Implica:**
@@ -356,3 +359,27 @@ Ejemplo, con la deportista del seed: 62,5 kg, 24,5 % de grasa, actividad moderad
 Una reserva confirmada admite una entrada durante su franja en hora de Colombia. El cierre libera el cupo para otra persona y conserva la reserva como historial. La persona puede reservar otra franja para volver a entrar.
 
 El API revisa los accesos vencidos cada 30 segundos y guarda como salida la hora de fin de la franja. La consulta de aforo excluye accesos vencidos desde esa hora, incluso mientras la actualización está pendiente. Al reiniciar, el API recupera los cierres pendientes en el siguiente ciclo.
+
+## DT-18 · Gráficas de progreso con Recharts, calculadas en la web
+
+**Decisión:**
+- Las gráficas de progreso usan **Recharts** (GYMM-34), como pedía la historia.
+- La evolución de un ejercicio (carga máxima y volumen total por sesión) se calcula en la web con `evolucionPorSesion` (`packages/shared/src/progreso.ts`) a partir de `GET /api/progreso/ejercicios/:id`, que ya trae todas las series. No hay endpoint nuevo.
+- **Volumen total** = suma de repeticiones × carga de cada serie de la sesión (con series iguales, series × repeticiones × carga), redondeado a un decimal.
+- La gráfica se carga con `lazy`: Recharts queda en un archivo aparte (≈ 400 kB) que solo se descarga al abrir un histórico.
+
+**Por qué:**
+- El histórico ya entrega los datos; calcularlos otra vez en el API duplicaría la consulta sin ganar nada. Al estar en `shared`, el API puede reutilizar la misma función si algún día la necesita.
+- Recharts funciona con componentes de React y deja dar estilo con los tokens del sistema de diseño (`var(--color-negro)`).
+
+**Implica:**
+- GYMM-35 (evolución de medidas corporales) usa el mismo componente, `GraficaEvolucion`, con las series que arma `seriesDeMedidas` (`features/progreso/medidas.ts`) a partir de `GET /api/perfil/evaluaciones`: peso, porcentaje de grasa, perímetros y pliegues. Los tests físicos no se grafican porque no son medidas corporales.
+- Un ejercicio sin carga (peso corporal) no tiene gráfica de kilos: la pantalla lo explica y remite a las repeticiones.
+
+## DT-19 · Aforo actual del gimnasio (GYMM-33)
+
+Una persona cuenta si tiene un acceso abierto y su reserva confirmada está dentro de su franja. La franja usa hora de Colombia e incluye el inicio hasta antes del fin. El mismo criterio se usa en el registro de acceso y en la consulta de aforo.
+
+El cupo de referencia es el mayor de las franjas en curso que estén habilitadas o conserven reservas vigentes. Las franjas comparten el mismo gimnasio. Se muestra ocupación baja por debajo del 50 %, media desde el 50 % y alta desde el 80 %. Fuera de horario, el nivel y el cupo son nulos.
+
+El WebSocket autenticado utiliza `/api/gimnasio/aforo/ws` sobre el puerto del API. El primer mensaje contiene el JWT de Supabase Auth y la conexión vence con ese token. Cada instancia consulta PostgreSQL al conectar y cada cinco segundos mientras haya espectadores. Se transmite únicamente el agregado, lo que mantiene la lectura coherente entre instancias y al finalizar una franja sin depender del temporizador de check-out. La consulta HTTP permite mostrar el aforo si se interrumpe la conexión.

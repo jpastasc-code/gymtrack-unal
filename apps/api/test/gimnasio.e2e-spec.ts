@@ -2,6 +2,8 @@ import { INestApplication } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import request from 'supertest';
 import { App } from 'supertest/types';
+import { once } from 'node:events';
+import { WebSocket } from 'ws';
 import { AppModule } from './../src/app.module';
 import { configureApp } from './../src/app.setup';
 import { VerificadorToken } from './../src/auth/verificador-token.service';
@@ -17,6 +19,7 @@ const FRANJA = 'aaaaaaaa-0000-4000-8000-000000000001';
 const HOY = '2026-11-10';
 const MANANA = sumarDias(HOY, 1);
 const HOY_FRANJA = 'aaaaaaaa-0000-4000-8000-000000000002';
+const AFORO = '/gimnasio/aforo';
 const ACCESO = '/gimnasio/accesos/actual';
 const checkIn = (id: string) => `/gimnasio/reservas/${id}/check-in`;
 const checkOut = (id: string) => `/gimnasio/accesos/${id}/check-out`;
@@ -67,7 +70,7 @@ describe('Reserva de cupo en el gimnasio (e2e)', () => {
       })
       .overrideProvider(VerificadorToken)
       .useValue({
-        verificar: (token: string) => Promise.resolve({ sub: `u-${token}` }),
+        verificar: (token: string) => Promise.resolve({ sub: `u-${token}`, exp: Math.floor(Date.now() / 1_000) + 7_200 }),
       })
       .compile();
     app = moduleFixture.createNestApplication();
@@ -360,5 +363,71 @@ describe('Reserva de cupo en el gimnasio (e2e)', () => {
       salidaAutomatica: true,
     });
     await como('deportista').post(checkOut(db.accesos()[0].id)).expect(409);
+  });
+
+  it('protege la consulta de aforo y no cuenta una reserva sin entrada', async () => {
+    await request(app.getHttpServer()).get('/api/gimnasio/aforo').expect(401);
+    await como('sin-perfil').get(AFORO).expect(403);
+    await como('deportista').get(AFORO).expect(200, { presentes: 0, capacidad: null, nivel: null });
+    const reserva = await reservarHoy();
+    jest.setSystemTime(instanteEnColombia(HOY, '10:00'));
+    await como('otra').get(AFORO).expect(200, { presentes: 0, capacidad: 1, nivel: 'BAJO' });
+    const { body } = await como('deportista').post(checkIn(reserva)).expect(201);
+    await como('otra').get(AFORO).expect(200, { presentes: 1, capacidad: 1, nivel: 'ALTO' });
+    await como('deportista').post(checkOut(body.id as string)).expect(204);
+    await como('otra').get(AFORO).expect(200, { presentes: 0, capacidad: 1, nivel: 'BAJO' });
+  });
+
+  it('excluye el acceso vencido antes de que el servidor registre la salida', async () => {
+    const reserva = await reservarHoy();
+    jest.setSystemTime(instanteEnColombia(HOY, '10:00'));
+    await como('deportista').post(checkIn(reserva)).expect(201);
+    await como('personal').patch(`/gimnasio/franjas/${HOY_FRANJA}`, { activa: false }).expect(200);
+    await como('otra').get(AFORO).expect(200, { presentes: 1, capacidad: 1, nivel: 'ALTO' });
+
+    jest.setSystemTime(instanteEnColombia(HOY, '11:00'));
+    expect(db.accesos()[0].salida).toBeNull();
+    await como('otra').get(AFORO).expect(200, { presentes: 0, capacidad: null, nivel: null });
+  });
+
+  async function conectarAforo() {
+    await app.listen(0, '127.0.0.1');
+    const url = (await app.getUrl()).replace(/^http/, 'ws');
+    return new WebSocket(`${url}/api/gimnasio/aforo/ws`);
+  }
+
+  it('emite el aforo sin recargar cuando otra persona entra y al terminar su franja', async () => {
+    const reserva = await reservarHoy();
+    jest.setSystemTime(instanteEnColombia(HOY, '10:00'));
+    const cliente = await conectarAforo();
+    const leer = () => once(cliente, 'message').then(([datos]) => JSON.parse(String(datos)) as unknown);
+    try {
+      cliente.once('open', () => cliente.send('otra'));
+      expect(await leer()).toEqual({ presentes: 0, capacidad: 1, nivel: 'BAJO' });
+      await como('deportista').post(checkIn(reserva)).expect(201);
+      const entrada = leer();
+      await jest.advanceTimersByTimeAsync(5_000);
+      expect(await entrada).toEqual({ presentes: 1, capacidad: 1, nivel: 'ALTO' });
+      jest.setSystemTime(instanteEnColombia(HOY, '11:00'));
+      const fin = leer();
+      await jest.advanceTimersByTimeAsync(5_000);
+      expect(await fin).toEqual({ presentes: 0, capacidad: null, nivel: null });
+    } finally {
+      cliente.terminate();
+    }
+  });
+
+  it('cierra el WebSocket para una cuenta sin perfil activo', async () => {
+    const cliente = await conectarAforo();
+    try {
+      const mensaje = jest.fn();
+      cliente.on('message', mensaje);
+      cliente.once('open', () => cliente.send('sin-perfil'));
+      const [codigo] = await once(cliente, 'close');
+      expect(codigo).toBe(1008);
+      expect(mensaje).not.toHaveBeenCalled();
+    } finally {
+      cliente.terminate();
+    }
   });
 });
