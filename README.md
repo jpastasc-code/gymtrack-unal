@@ -118,6 +118,7 @@ pnpm dev:web   # Frontend en http://localhost:5173
 | POST   | `/api/gimnasio/reservas/:id/cancelar` | Cancela un cupo del gimnasio antes de que empiece la franja (quien lo reservó o quien tiene `GESTIONAR_CUPOS_GIMNASIO`). |
 | GET | `/api/gimnasio/accesos/actual` | Mi acceso de hoy, reserva disponible para entrar y número de personas dentro. |
 | GET | `/api/gimnasio/aforo` | Personas dentro, cupo de referencia y nivel de ocupación. |
+| WS | `/api/gimnasio/aforo/ws` | Envía el mismo agregado cada cinco segundos. El primer mensaje es el token de sesión de Supabase. |
 | POST | `/api/gimnasio/reservas/:id/check-in` | Registra la entrada con una reserva propia en curso. |
 | POST | `/api/gimnasio/accesos/:id/check-out` | Registra la salida y libera el cupo de la reserva. |
 | GET    | `/api/gimnasio/franjas` | Franjas del gimnasio con su cupo (`GESTIONAR_CUPOS_GIMNASIO`). |

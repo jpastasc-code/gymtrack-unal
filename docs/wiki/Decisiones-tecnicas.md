@@ -362,3 +362,5 @@ El API revisa los accesos vencidos cada 30 segundos y guarda como salida la hora
 Una persona cuenta si tiene un acceso abierto y su reserva confirmada está dentro de su franja. La franja usa hora de Colombia e incluye el inicio hasta antes del fin. El mismo criterio se usa en el registro de acceso y en la consulta de aforo.
 
 El cupo de referencia es el mayor de las franjas en curso que estén habilitadas o conserven reservas vigentes. Las franjas comparten el mismo gimnasio. Se muestra ocupación baja por debajo del 50 %, media desde el 50 % y alta desde el 80 %. Fuera de horario, el nivel y el cupo son nulos.
+
+El WebSocket autenticado utiliza `/api/gimnasio/aforo/ws` sobre el puerto del API. El primer mensaje contiene el JWT de Supabase Auth y la conexión vence con ese token. Cada instancia consulta PostgreSQL al conectar y cada cinco segundos mientras haya espectadores. Se transmite únicamente el agregado, lo que mantiene la lectura coherente entre instancias y al finalizar una franja sin depender del temporizador de check-out. La consulta HTTP permite mostrar el aforo si se interrumpe la conexión.
