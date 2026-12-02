@@ -74,6 +74,7 @@ pnpm dev:web   # Frontend en http://localhost:5173
 | `pnpm typecheck`    | Verificación de tipos con `tsc` en ambos proyectos |
 | `pnpm test`         | Pruebas unitarias del API (Jest) y del frontend (Vitest) |
 | `pnpm test:e2e`     | Pruebas end-to-end del API (Jest + Supertest)    |
+| `pnpm test:e2e:web` | Pruebas E2E de la web con Playwright: levanta `pnpm demo` si no está corriendo (necesita Docker o `DEMO_DATABASE_URL`). La primera vez: `pnpm --filter web exec playwright install chromium` |
 | `pnpm build`        | Build de producción de ambos proyectos           |
 
 ### Base de datos (desde `apps/api`, o con `pnpm --filter api <script>`)
