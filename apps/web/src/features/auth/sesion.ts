@@ -12,6 +12,8 @@ export interface ValorSesion {
   perfil: PerfilSesion | null
   cargandoPerfil: boolean
   errorPerfil: ApiError | null
+  /** Vuelve a pedir el perfil, p. ej. desde "Intentar de nuevo" cuando no se pudo comprobar. */
+  reintentarPerfil: () => void
   /** Devuelve un mensaje de error para mostrar, o null si entró. */
   iniciarSesion: (correo: string, contrasena: string) => Promise<string | null>
   cerrarSesion: () => Promise<void>

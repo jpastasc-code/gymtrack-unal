@@ -50,7 +50,7 @@ export function DeportistaRutinasPage() {
           )}
           {vigente && (
             <article className="border-t-2 border-negro pt-5" aria-labelledby="rutina-vigente">
-              <p className="text-sm font-semibold tracking-wide text-verde-tinta uppercase">Vigente</p>
+              <p className="text-sm font-semibold text-verde-tinta">Vigente</p>
               <EncabezadoRutina rutina={vigente} id="rutina-vigente" />
               <div className="mt-5">
                 <RutinaDias rutina={vigente} />

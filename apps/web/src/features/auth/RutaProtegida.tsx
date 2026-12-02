@@ -18,7 +18,7 @@ interface Props {
  * Sin sesión, lleva al login recordando a dónde quería ir la persona.
  */
 export function RutaProtegida({ permiso, personal, children }: Props) {
-  const { estado, perfil, cargandoPerfil, errorPerfil, cerrarSesion } = useSesion()
+  const { estado, perfil, cargandoPerfil, errorPerfil, reintentarPerfil, cerrarSesion } = useSesion()
   const location = useLocation()
 
   if (estado === 'cargando' || (estado === 'con-sesion' && cargandoPerfil)) {
@@ -44,8 +44,11 @@ export function RutaProtegida({ permiso, personal, children }: Props) {
     if (!perfil) {
       // Sin conexión no podemos confirmar los permisos; no mostramos pantallas del personal.
       return (
-        <PantallaMensaje titulo="No pudimos comprobar tus permisos">
-          <p className="mt-4 text-grafito">Revisa tu conexión a internet y vuelve a abrir esta pantalla.</p>
+        <PantallaMensaje titulo="No pudimos comprobar tus permisos" rol="alert">
+          <p className="mt-4 text-grafito">Revisa tu conexión a internet e inténtalo de nuevo.</p>
+          <Boton bloque grande className="mt-6" onClick={reintentarPerfil}>
+            Intentar de nuevo
+          </Boton>
           <VolverAlInicio />
         </PantallaMensaje>
       )
@@ -76,9 +79,16 @@ function VolverAlInicio() {
   )
 }
 
-function PantallaMensaje({ titulo, children }: { titulo: string; children?: ReactNode }) {
+interface PropsMensaje {
+  titulo: string
+  /** "alert" cuando algo falló; "status" para esperas y avisos. */
+  rol?: 'status' | 'alert'
+  children?: ReactNode
+}
+
+function PantallaMensaje({ titulo, rol = 'status', children }: PropsMensaje) {
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-sm flex-col justify-center px-6" role="status">
+    <div className="mx-auto flex min-h-dvh w-full max-w-sm flex-col justify-center px-6" role={rol}>
       <h1 className="titular text-5xl">{titulo}</h1>
       {children}
     </div>
