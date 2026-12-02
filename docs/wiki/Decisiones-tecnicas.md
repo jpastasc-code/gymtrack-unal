@@ -398,3 +398,4 @@ El WebSocket autenticado utiliza `/api/gimnasio/aforo/ws` sobre el puerto del AP
 - Comparten la base de la demo: corren una a la vez y dejan los datos como estaban (terminan la sesión, cancelan la reserva).
 - Los archivos se llaman `*.e2e.ts` para que Vitest no los tome. El script no se llama `test:e2e` para que el job de pruebas del API no intente levantar la demo.
 - En local se necesita Docker (o `DEMO_DATABASE_URL`) como para `pnpm demo`. Si la demo ya está corriendo, Playwright la reutiliza.
+- En el CI la demo se levanta en un paso aparte y Playwright la reutiliza: en Linux, Playwright no logra cerrar los procesos que lanza la demo y el job se queda colgado.
