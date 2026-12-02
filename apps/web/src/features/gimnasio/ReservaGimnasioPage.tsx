@@ -5,6 +5,7 @@ import { AVISO, AVISO_EXITO, VACIO } from '../../components/estilos'
 import { Pantalla } from '../../components/Pantalla'
 import { NOMBRE_DIA, diaYMes } from '../cancha/api'
 import { AccesoGimnasio } from './AccesoGimnasio'
+import { AforoGimnasio } from './AforoGimnasio'
 import {
   useCancelarCupo,
   useDisponibilidadGimnasio,
@@ -50,6 +51,7 @@ export function ReservaGimnasioPage() {
 
   return (
     <Pantalla titulo="Gimnasio" volverA="/reservas" estrecha>
+      <AforoGimnasio className="mb-8" />
       <AccesoGimnasio />
 
       {/* Al cancelar, el aviso de una reserva ya cancelada deja de tener sentido. */}

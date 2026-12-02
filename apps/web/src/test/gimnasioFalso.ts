@@ -1,3 +1,4 @@
+import type { Aforo } from '../features/gimnasio/aforo'
 import type { AccesoActual, DiaGimnasio, FranjaGimnasio, ReservaGimnasio } from '../features/gimnasio/api'
 
 /** Estado inicial del gimnasio simulado (GYMM-27). */
@@ -9,6 +10,7 @@ export interface GimnasioSimulado {
   error?: number
   acceso?: AccesoActual
   errorEntrada?: string
+  aforo?: Aforo | number
 }
 
 /** Martes 10 y miércoles 11 de noviembre de 2026: dos franjas por día. */
@@ -51,6 +53,11 @@ export function crearGimnasioFalso(inicial: GimnasioSimulado) {
   const acceso = structuredClone(inicial.acceso ?? { acceso: null, aforo: 0, reservaDisponibleId: null })
 
   return (pathname: string, metodo: string, init?: RequestInit): Response | null => {
+    if (pathname === '/api/gimnasio/aforo') {
+      return typeof inicial.aforo === 'number'
+        ? json({ message: 'No pudimos consultar el aforo.' }, inicial.aforo)
+        : json(inicial.aforo ?? { presentes: acceso.aforo, capacidad: 30, nivel: 'BAJO' })
+    }
     if (pathname === '/api/gimnasio/accesos/actual') return json(acceso)
     if (metodo === 'POST' && pathname === `/api/gimnasio/reservas/${acceso.reservaDisponibleId}/check-in`) {
       if (inicial.errorEntrada) return json({ message: inicial.errorEntrada }, 409)

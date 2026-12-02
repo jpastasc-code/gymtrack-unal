@@ -59,7 +59,7 @@ export default defineConfig({
         // En Codespaces la página llega por HTTPS en el puerto 443.
         hmr: CODESPACES ? { clientPort: 443 } : undefined,
         proxy: {
-          '/api': 'http://127.0.0.1:3000',
+          '/api': { target: 'http://127.0.0.1:3000', ws: true },
           '/auth/v1': 'http://127.0.0.1:54321',
         },
       }
