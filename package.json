@@ -11,6 +11,7 @@
     "typecheck": "pnpm -r --if-present run typecheck",
     "test": "pnpm -r --if-present run test",
     "test:e2e": "pnpm -r --if-present run test:e2e",
+    "test:e2e:web": "pnpm --filter web e2e",
     "build": "pnpm -r --if-present run build"
   },
   "devEngines": {

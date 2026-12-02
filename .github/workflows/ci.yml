@@ -99,3 +99,48 @@ jobs:
           for prueba in prisma/pruebas/*.sql; do
             psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$prueba"
           done
+
+  e2e-web:
+    name: Pruebas E2E de la web (Playwright)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: gymtrack_demo
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      # `pnpm demo` usa esta base en lugar de Docker y le aplica migraciones y seed.
+      DEMO_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/gymtrack_demo
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Instalar dependencias
+        run: pnpm install --frozen-lockfile
+
+      - name: Instalar Chromium para Playwright
+        working-directory: apps/web
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Pruebas E2E (levanta la app en modo demo)
+        run: pnpm run test:e2e:web
+
+      - name: Guardar el reporte si fallan
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reporte-playwright
+          path: apps/web/playwright-report/
+          retention-days: 7

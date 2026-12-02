@@ -28,6 +28,7 @@ Cada decisión que afecta a todo el equipo queda aquí: qué se decidió, por qu
 | DT-17 | Acceso y ocupación del gimnasio (GYMM-32) | Aceptada | 2026-12-01 |
 | DT-18 | Gráficas de progreso con Recharts, calculadas en la web | Aceptada | 2026-11-25 |
 | DT-19 | Aforo actual del gimnasio (GYMM-33) | Propuesta | 2026-12-01 |
+| DT-20 | Pruebas E2E de la web con Playwright sobre el modo demo (GYMM-36) | Propuesta | 2026-12-01 |
 
 ---
 
@@ -383,3 +384,17 @@ Una persona cuenta si tiene un acceso abierto y su reserva confirmada está dent
 El cupo de referencia es el mayor de las franjas en curso que estén habilitadas o conserven reservas vigentes. Las franjas comparten el mismo gimnasio. Se muestra ocupación baja por debajo del 50 %, media desde el 50 % y alta desde el 80 %. Fuera de horario, el nivel y el cupo son nulos.
 
 El WebSocket autenticado utiliza `/api/gimnasio/aforo/ws` sobre el puerto del API. El primer mensaje contiene el JWT de Supabase Auth y la conexión vence con ese token. Cada instancia consulta PostgreSQL al conectar y cada cinco segundos mientras haya espectadores. Se transmite únicamente el agregado, lo que mantiene la lectura coherente entre instancias y al finalizar una franja sin depender del temporizador de check-out. La consulta HTTP permite mostrar el aforo si se interrumpe la conexión.
+
+## DT-20 · Pruebas E2E de la web con Playwright sobre el modo demo (GYMM-36)
+
+**Decisión:** los flujos principales de la web se prueban de punta a punta con Playwright, en `apps/web/e2e/`, contra la app completa que levanta `pnpm demo`: PostgreSQL, el simulador de auth, el API y la web. Se corren con `pnpm test:e2e:web` y en el job **Pruebas E2E de la web** del CI.
+
+**Por qué:**
+- La demo ya arma todo sin credenciales ni Supabase, con usuarios y rutina de prueba sembrados.
+- Las pruebas de Vitest simulan el API; estas comprueban que web, API y base de datos funcionan juntos.
+
+**Implica:**
+- Corren en un celular emulado (Pixel 7, Chromium), primero el celular como el resto de la app.
+- Comparten la base de la demo: corren una a la vez y dejan los datos como estaban (terminan la sesión, cancelan la reserva).
+- Los archivos se llaman `*.e2e.ts` para que Vitest no los tome. El script no se llama `test:e2e` para que el job de pruebas del API no intente levantar la demo.
+- En local se necesita Docker (o `DEMO_DATABASE_URL`) como para `pnpm demo`. Si la demo ya está corriendo, Playwright la reutiliza.
