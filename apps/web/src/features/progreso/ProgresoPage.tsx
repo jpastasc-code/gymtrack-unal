@@ -1,13 +1,19 @@
+import { lazy, Suspense } from 'react'
 import { Link } from 'react-router'
 import { Boton } from '../../components/Boton'
-import { EnConstruccion } from '../../components/EnConstruccion'
 import { AVISO, ENLACE_PRIMARIO, VACIO } from '../../components/estilos'
 import { IconoFlecha } from '../../components/iconos'
 import { Pantalla } from '../../components/Pantalla'
 import { NOMBRE_GRUPO } from '../rutinas/ejercicios/api'
 import { formatoFecha, formatoSerie, useEjerciciosConHistorico, type EjercicioConHistorico } from './api'
 
-/** Progreso: los ejercicios que he hecho con su mejor marca (GYMM-31). */
+// Usa Recharts, que pesa: se descarga aparte (DT-18).
+const EvolucionMedidas = lazy(() => import('./EvolucionMedidas').then((m) => ({ default: m.EvolucionMedidas })))
+
+/**
+ * Progreso: los ejercicios que he hecho con su mejor marca (GYMM-31), cada uno abre su evolución (GYMM-34),
+ * y la evolución de mis medidas corporales (GYMM-35).
+ */
 export function ProgresoPage() {
   const { data: ejercicios, isPending, isError, error, refetch } = useEjerciciosConHistorico()
 
@@ -17,7 +23,7 @@ export function ProgresoPage() {
         <h2 id="titulo-ejercicios" className="titular mb-1 text-3xl">
           Tus ejercicios
         </h2>
-        <p className="mb-4 text-grafito">Elige uno para ver tus cargas y repeticiones, sesión por sesión.</p>
+        <p className="mb-4 text-grafito">Elige uno para ver cómo han evolucionado tus cargas, sesión por sesión.</p>
 
         {isPending && (
           <p className="text-grafito" role="status">
@@ -54,11 +60,20 @@ export function ProgresoPage() {
         )}
       </section>
 
-      <section className="mt-10">
-        <EnConstruccion
-          historia="GYMM-34 y GYMM-35"
-          descripcion="Pronto verás también cómo cambian tus medidas corporales entre evaluaciones."
-        />
+      <section aria-labelledby="titulo-medidas" className="mt-12">
+        <h2 id="titulo-medidas" className="titular mb-1 text-3xl">
+          Tus medidas
+        </h2>
+        <p className="mb-4 text-grafito">Cómo cambian entre las evaluaciones que te hace el instructor.</p>
+        <Suspense
+          fallback={
+            <p className="text-grafito" role="status">
+              Cargando tus medidas…
+            </p>
+          }
+        >
+          <EvolucionMedidas />
+        </Suspense>
       </section>
     </Pantalla>
   )

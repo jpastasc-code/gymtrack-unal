@@ -72,12 +72,20 @@ Antes de escribir clases, busca aquí:
 | Un aviso de éxito ("Cambios guardados.") | `AVISO_EXITO` | `components/estilos.ts` |
 | Un estado vacío | `VACIO` | `components/estilos.ts` |
 | Una pantalla que llega en otra historia | `EnConstruccion` | `components/EnConstruccion.tsx` |
+| Una gráfica de un valor en el tiempo (con resumen y tabla accesible) | `GraficaEvolucion` (cárgala con `lazy`) | `components/GraficaEvolucion.tsx` |
 | Un ícono | `iconos.tsx` (trazo de 24×24, heredan el color del texto) | `components/iconos.tsx` |
 
 Formas:
 - Botones, chips y enlaces de acción: píldora (`rounded-full`).
 - Campos, avisos, opciones y tarjetas: `rounded-xl`.
 - No hay sombras salvo en avisos flotantes. La separación se logra con espacio y líneas (`border-linea`), no con cajas.
+
+Gráficas (Recharts, con `components/GraficaEvolucion.tsx`; la usan `EvolucionEjercicio` y `EvolucionMedidas`):
+- Línea negra de 3 px con puntos negros, cuadrícula horizontal en `linea` y ejes en `grafito`. Los colores van con las variables de los tokens (`var(--color-negro)`), nunca sueltos. Sin verde: no es algo que la persona eligió.
+- Línea recta entre puntos (`type="linear"`): una curva suavizada inventa picos que no existen.
+- La unidad va una vez, encima del eje vertical, no en cada marca.
+- Un texto visible resume lo que muestra la gráfica (de cuánto a cuánto), y una tabla `sr-only` repite los datos para lectores de pantalla; el dibujo va con `aria-hidden`.
+- Recharts pesa: carga la gráfica con `lazy` para que no engorde el arranque de la app.
 
 ## Patrones de pantalla
 

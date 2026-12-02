@@ -25,6 +25,9 @@ Cada decisión que afecta a todo el equipo queda aquí: qué se decidió, por qu
 | DT-14 | Registro de series sin conexión e idempotente | Propuesta | 2026-11-04 |
 | DT-15 | Reglas de la reserva de cupo en el gimnasio | Propuesta | 2026-11-10 |
 | DT-16 | Permisos por rol y panel del personal | Propuesta | 2026-11-21 |
+| DT-17 | Acceso y ocupación del gimnasio (GYMM-32) | Aceptada | 2026-12-01 |
+| DT-18 | Gráficas de progreso con Recharts, calculadas en la web | Aceptada | 2026-11-25 |
+| DT-19 | Aforo actual del gimnasio (GYMM-33) | Propuesta | 2026-12-01 |
 
 ---
 
@@ -74,7 +77,7 @@ Cada decisión que afecta a todo el equipo queda aquí: qué se decidió, por qu
 - Accedemos con Prisma 7 y el adaptador `@prisma/adapter-pg`.
 
 **Por qué:**
-- Supabase trae PostgreSQL administrado, Auth y Realtime (para el aforo, GYMM-33) sin montar servidores.
+- Supabase trae PostgreSQL administrado, Auth y Realtime sin montar servidores.
 - Prisma nos da tipos generados y migraciones versionadas.
 
 **Implica:**
@@ -357,7 +360,23 @@ Una reserva confirmada admite una entrada durante su franja en hora de Colombia.
 
 El API revisa los accesos vencidos cada 30 segundos y guarda como salida la hora de fin de la franja. La consulta de aforo excluye accesos vencidos desde esa hora, incluso mientras la actualización está pendiente. Al reiniciar, el API recupera los cierres pendientes en el siguiente ciclo.
 
-## DT-18 · Aforo actual del gimnasio (GYMM-33)
+## DT-18 · Gráficas de progreso con Recharts, calculadas en la web
+
+**Decisión:**
+- Las gráficas de progreso usan **Recharts** (GYMM-34), como pedía la historia.
+- La evolución de un ejercicio (carga máxima y volumen total por sesión) se calcula en la web con `evolucionPorSesion` (`packages/shared/src/progreso.ts`) a partir de `GET /api/progreso/ejercicios/:id`, que ya trae todas las series. No hay endpoint nuevo.
+- **Volumen total** = suma de repeticiones × carga de cada serie de la sesión (con series iguales, series × repeticiones × carga), redondeado a un decimal.
+- La gráfica se carga con `lazy`: Recharts queda en un archivo aparte (≈ 400 kB) que solo se descarga al abrir un histórico.
+
+**Por qué:**
+- El histórico ya entrega los datos; calcularlos otra vez en el API duplicaría la consulta sin ganar nada. Al estar en `shared`, el API puede reutilizar la misma función si algún día la necesita.
+- Recharts funciona con componentes de React y deja dar estilo con los tokens del sistema de diseño (`var(--color-negro)`).
+
+**Implica:**
+- GYMM-35 (evolución de medidas corporales) usa el mismo componente, `GraficaEvolucion`, con las series que arma `seriesDeMedidas` (`features/progreso/medidas.ts`) a partir de `GET /api/perfil/evaluaciones`: peso, porcentaje de grasa, perímetros y pliegues. Los tests físicos no se grafican porque no son medidas corporales.
+- Un ejercicio sin carga (peso corporal) no tiene gráfica de kilos: la pantalla lo explica y remite a las repeticiones.
+
+## DT-19 · Aforo actual del gimnasio (GYMM-33)
 
 Una persona cuenta si tiene un acceso abierto y su reserva confirmada está dentro de su franja. La franja usa hora de Colombia e incluye el inicio hasta antes del fin. El mismo criterio se usa en el registro de acceso y en la consulta de aforo.
 
