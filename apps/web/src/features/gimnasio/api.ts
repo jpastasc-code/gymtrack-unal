@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { apiFetch } from '../../lib/api/client'
+import { useSesion } from '../auth/sesion'
 
 /** TUYA: ya tienes un cupo; LLENA: no quedan cupos; PASADA: la franja ya terminó. */
 export type EstadoFranjaGimnasio = 'DISPONIBLE' | 'LLENA' | 'TUYA' | 'USADA' | 'PASADA'
@@ -124,8 +125,10 @@ export interface AccesoActual {
 }
 
 export function useAccesoActual() {
+  const { session } = useSesion()
   return useQuery({
-    queryKey: [...CLAVE, 'accesos', 'actual'],
+    queryKey: [...CLAVE, 'accesos', 'actual', session?.user.id],
+    enabled: Boolean(session),
     queryFn: ({ signal }) => apiFetch<AccesoActual>('/gimnasio/accesos/actual', { signal }),
     refetchInterval: 15_000,
   })
