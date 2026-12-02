@@ -65,6 +65,7 @@ export function crearGimnasioEnMemoria(
     ...r,
     fecha: date(r.fecha),
     creadoEn: new Date(),
+    accesos: [],
     franja: franjaPrisma(franjas.find((f) => f.id === r.franjaId)!),
   });
   const filtrar = (where: {
