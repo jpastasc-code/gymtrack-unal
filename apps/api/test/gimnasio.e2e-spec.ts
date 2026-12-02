@@ -7,21 +7,29 @@ import { configureApp } from './../src/app.setup';
 import { VerificadorToken } from './../src/auth/verificador-token.service';
 import {
   diaSemanaIso,
-  fechaEnColombia,
+  instanteEnColombia,
   sumarDias,
 } from './../src/cancha/cancha.horario';
 import { PrismaService } from './../src/prisma/prisma.service';
 import { crearGimnasioEnMemoria } from './gimnasio-en-memoria';
 
 const FRANJA = 'aaaaaaaa-0000-4000-8000-000000000001';
-// Mañana siempre está en el futuro, sin importar a qué hora corran las pruebas.
-const MANANA = sumarDias(fechaEnColombia(new Date()), 1);
+const HOY = '2026-11-10';
+const MANANA = sumarDias(HOY, 1);
+const HOY_FRANJA = 'aaaaaaaa-0000-4000-8000-000000000002';
+const ACCESO = '/gimnasio/accesos/actual';
+const checkIn = (id: string) => `/gimnasio/reservas/${id}/check-in`;
+const checkOut = (id: string) => `/gimnasio/accesos/${id}/check-out`;
 
 describe('Reserva de cupo en el gimnasio (e2e)', () => {
   let app: INestApplication<App>;
   let db: ReturnType<typeof crearGimnasioEnMemoria>;
 
   beforeEach(async () => {
+    jest.useFakeTimers({
+      now: instanteEnColombia(HOY, '09:59'),
+      doNotFake: ['nextTick', 'setImmediate', 'clearImmediate', 'setTimeout', 'clearTimeout', 'queueMicrotask'],
+    });
     db = crearGimnasioEnMemoria(
       [
         { id: 'u-deportista', rol: 'DEPORTISTA', activo: true },
@@ -30,6 +38,14 @@ describe('Reserva de cupo en el gimnasio (e2e)', () => {
         { id: 'u-instructor', rol: 'INSTRUCTOR', activo: true },
       ],
       [
+        {
+          id: HOY_FRANJA,
+          diaSemana: diaSemanaIso(HOY),
+          horaInicio: '10:00',
+          horaFin: '11:00',
+          cupoMaximo: 1,
+          activa: true,
+        },
         {
           id: FRANJA,
           diaSemana: diaSemanaIso(MANANA),
@@ -61,6 +77,7 @@ describe('Reserva de cupo en el gimnasio (e2e)', () => {
 
   afterEach(async () => {
     await app.close();
+    jest.useRealTimers();
   });
 
   const como = (quien: string) => {
@@ -181,6 +198,14 @@ describe('Reserva de cupo en el gimnasio (e2e)', () => {
       .expect(({ body }) =>
         expect(body).toEqual([
           {
+            id: HOY_FRANJA,
+            diaSemana: diaSemanaIso(HOY),
+            horaInicio: '10:00',
+            horaFin: '11:00',
+            cupoMaximo: 1,
+            activa: true,
+          },
+          {
             id: FRANJA,
             diaSemana: diaSemanaIso(MANANA),
             horaInicio: '10:00',
@@ -207,5 +232,133 @@ describe('Reserva de cupo en el gimnasio (e2e)', () => {
       .post(`/gimnasio/reservas/${reserva.id}/cancelar`)
       .expect(204);
     await como('deportista').get('/gimnasio/reservas/mias').expect(200, []);
+  });
+
+  const reservarHoy = async (quien = 'deportista') => {
+    const { body } = await como(quien)
+      .post('/gimnasio/reservas', { franjaId: HOY_FRANJA, fecha: HOY })
+      .expect(201);
+    return body.id as string;
+  };
+
+  it('exige sesión para consultar, entrar y salir', async () => {
+    const servidor = request(app.getHttpServer());
+    await servidor.get(`/api${ACCESO}`).expect(401);
+    await servidor.post(`/api${checkIn(HOY_FRANJA)}`).expect(401);
+    await servidor.post(`/api${checkOut(HOY_FRANJA)}`).expect(401);
+    await como('sin-perfil').get(ACCESO).expect(403);
+  });
+
+  it('exige una reserva propia, confirmada y vigente', async () => {
+    await como('deportista').get(ACCESO).expect(200, {
+      acceso: null,
+      reservaDisponibleId: null,
+      aforo: 0,
+    });
+    await como('deportista').post(checkIn(HOY_FRANJA)).expect(404);
+    const id = await reservarHoy();
+    await como('otra').post(checkIn(id)).expect(403);
+    await como('deportista').post(checkIn(id)).expect(409);
+    await como('deportista')
+      .post(`/gimnasio/reservas/${id}/cancelar`)
+      .expect(204);
+    jest.setSystemTime(instanteEnColombia(HOY, '10:00'));
+    await como('deportista').post(checkIn(id)).expect(409);
+    const vigente = await reservarHoy();
+    jest.setSystemTime(instanteEnColombia(HOY, '11:00'));
+    await como('deportista').post(checkIn(vigente)).expect(409);
+  });
+
+  it('registra una sola entrada y una sola salida, actualiza el aforo y libera el cupo', async () => {
+    const id = await reservarHoy();
+    const ahora = instanteEnColombia(HOY, '10:00');
+    jest.setSystemTime(ahora);
+    await como('deportista').get(ACCESO).expect(200, {
+      acceso: null,
+      reservaDisponibleId: id,
+      aforo: 0,
+    });
+    const entradas = await Promise.all([
+      como('deportista').post(checkIn(id)),
+      como('deportista').post(checkIn(id)),
+    ]);
+    expect(entradas.map((r) => r.status).sort((a, b) => a - b)).toEqual([201, 409]);
+    const accesoId = db.accesos()[0].id;
+    expect(db.accesos()).toHaveLength(1);
+    await como('deportista')
+      .get(ACCESO)
+      .expect(200)
+      .expect(({ body }) => {
+        expect(body).toMatchObject({
+          acceso: {
+            id: accesoId,
+            reservaId: id,
+            entrada: ahora.toISOString(),
+            salida: null,
+          },
+          reservaDisponibleId: null,
+          aforo: 1,
+        });
+      });
+    await como('otra').get(ACCESO).expect(200, {
+      acceso: null,
+      reservaDisponibleId: null,
+      aforo: 1,
+    });
+    await como('otra').post(checkOut(accesoId)).expect(403);
+    await como('deportista').post(checkOut(HOY_FRANJA)).expect(404);
+
+    const salida = instanteEnColombia(HOY, '10:15');
+    jest.setSystemTime(salida);
+    const salidas = await Promise.all([
+      como('deportista').post(checkOut(accesoId)),
+      como('deportista').post(checkOut(accesoId)),
+    ]);
+    expect(salidas.map((r) => r.status).sort((a, b) => a - b)).toEqual([204, 409]);
+    await como('deportista')
+      .get(ACCESO)
+      .expect(200)
+      .expect(({ body }) => {
+        expect(body).toMatchObject({
+          acceso: { salida: salida.toISOString(), salidaAutomatica: false },
+          aforo: 0,
+        });
+      });
+    await como('deportista').get('/gimnasio/reservas/mias').expect(200, []);
+    await como('deportista').post(checkIn(id)).expect(409);
+    await como('otra')
+      .get('/gimnasio/disponibilidad')
+      .expect(200)
+      .expect(({ body }) => {
+        expect(body.dias[0].franjas[0]).toMatchObject({
+          libres: 1,
+          estado: 'DISPONIBLE',
+        });
+      });
+    await reservarHoy('otra');
+  });
+
+  it('excluye el acceso vencido desde el fin y lo persiste con el temporizador del servidor', async () => {
+    const reservaId = await reservarHoy();
+    jest.setSystemTime(instanteEnColombia(HOY, '10:59'));
+    await como('deportista').post(checkIn(reservaId)).expect(201);
+    const fin = instanteEnColombia(HOY, '11:00');
+    jest.setSystemTime(fin);
+    await como('deportista')
+      .get(ACCESO)
+      .expect(200)
+      .expect(({ body }) => {
+        expect(body).toMatchObject({
+          acceso: { salida: fin.toISOString(), salidaAutomatica: true },
+          aforo: 0,
+        });
+      });
+    expect(db.accesos()[0].salida).toBeNull();
+    await jest.advanceTimersByTimeAsync(30_000);
+    expect(db.accesos()[0]).toMatchObject({
+      salida: fin,
+      salidaAutomatica: true,
+    });
+    await como('deportista').post(checkOut(db.accesos()[0].id)).expect(409);
   });
 });
