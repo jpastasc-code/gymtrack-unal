@@ -372,5 +372,5 @@ El API revisa los accesos vencidos cada 30 segundos y guarda como salida la hora
 - Recharts funciona con componentes de React y deja dar estilo con los tokens del sistema de diseño (`var(--color-negro)`).
 
 **Implica:**
-- GYMM-35 (evolución de medidas corporales) debería usar la misma librería y las pautas de gráficas de [Sistema de diseño](Sistema-de-diseno.md).
+- GYMM-35 (evolución de medidas corporales) usa el mismo componente, `GraficaEvolucion`, con las series que arma `seriesDeMedidas` (`features/progreso/medidas.ts`) a partir de `GET /api/perfil/evaluaciones`: peso, porcentaje de grasa, perímetros y pliegues. Los tests físicos no se grafican porque no son medidas corporales.
 - Un ejercicio sin carga (peso corporal) no tiene gráfica de kilos: la pantalla lo explica y remite a las repeticiones.

@@ -1,7 +1,7 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { renderApp, simularApi } from '../../test/renderApp'
+import { EVALUACION_INICIAL, renderApp, simularApi } from '../../test/renderApp'
 import { crearSupabaseFalso } from '../../test/supabaseFalso'
 import type { EjercicioConHistorico, HistoricoEjercicio } from './api'
 
@@ -50,8 +50,8 @@ const HISTORICO: HistoricoEjercicio = {
 const json = (datos: unknown, status = 200) => new Response(JSON.stringify(datos), { status })
 
 /** Simula el API y responde las rutas de /api/progreso con `respuestas`. */
-function simularProgreso(respuestas: Record<string, () => Response>) {
-  const fetchMock = simularApi()
+function simularProgreso(respuestas: Record<string, () => Response>, opciones: Parameters<typeof simularApi>[0] = {}) {
+  const fetchMock = simularApi(opciones)
   const normal = fetchMock.getMockImplementation()!
   fetchMock.mockImplementation(async (entrada, init) => {
     const respuesta = respuestas[new URL(String(entrada)).pathname]
@@ -196,5 +196,64 @@ describe('evolución de cargas por ejercicio (GYMM-34)', () => {
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Press de banca' })).toBeInTheDocument()
     expect(await screen.findByRole('region', { name: 'Tu evolución' })).toHaveTextContent('Carga máxima: 60 kg')
+  })
+})
+
+describe('evolución de medidas corporales (GYMM-35)', () => {
+  const POSTERIOR = {
+    ...EVALUACION_INICIAL,
+    id: 'ev2',
+    fecha: '2026-10-15T15:00:00.000Z',
+    pesoKg: 60,
+    porcentajeGrasa: null,
+    medidas: [{ tipo: 'PERIMETRO' as const, nombre: 'Cintura', valor: 69.5, unidad: 'cm' }],
+  }
+
+  it('grafica el peso por defecto y deja elegir otra medida', async () => {
+    simularProgreso({ '/api/progreso/ejercicios': () => json([]) }, { miFicha: [POSTERIOR, EVALUACION_INICIAL] })
+    renderApp('/progreso')
+
+    const medidas = await screen.findByRole('region', { name: 'Tus medidas' })
+    const selector = await within(medidas).findByRole('combobox', { name: 'Medida' })
+    // Los tests físicos no son medidas corporales.
+    expect(within(selector).getAllByRole('option').map((o) => o.textContent)).toEqual([
+      'Peso (kg)',
+      'Porcentaje de grasa (%)',
+      'Perímetro de cintura (cm)',
+    ])
+    expect(medidas).toHaveTextContent('Peso: de 62,5 kg el 22 de septiembre de 2026 a 60 kg el 15 de octubre de 2026.')
+
+    await userEvent.selectOptions(selector, 'Perímetro de cintura (cm)')
+    expect(medidas).toHaveTextContent('Perímetro de cintura: de 72 cm el 22 de septiembre de 2026 a 69,5 cm el 15 de octubre de 2026.')
+    const filas = within(within(medidas).getByRole('table')).getAllByRole('row').slice(1)
+    expect(filas.map((f) => f.textContent)).toEqual(['22 de septiembre de 202672 cm', '15 de octubre de 202669,5 cm'])
+
+    // La grasa solo se tomó en la primera evaluación.
+    await userEvent.selectOptions(selector, 'Porcentaje de grasa (%)')
+    expect(medidas).toHaveTextContent('Porcentaje de grasa: 24,5 % el 22 de septiembre de 2026. Con una evaluación más verás la tendencia.')
+  })
+
+  it('sin evaluaciones explica cómo empezar', async () => {
+    simularProgreso({ '/api/progreso/ejercicios': () => json([]) })
+    renderApp('/progreso')
+
+    const medidas = await screen.findByRole('region', { name: 'Tus medidas' })
+    expect(await within(medidas).findByText(/Aún no tienes evaluaciones/)).toBeInTheDocument()
+    expect(within(medidas).queryByRole('combobox')).not.toBeInTheDocument()
+  })
+
+  it('si falla la carga de la ficha, deja intentar de nuevo', async () => {
+    let falla = true
+    simularProgreso({
+      '/api/progreso/ejercicios': () => json([]),
+      '/api/perfil/evaluaciones': () => (falla ? json({ message: 'No pudimos cargar tus medidas.' }, 403) : json([EVALUACION_INICIAL])),
+    })
+    renderApp('/progreso')
+
+    const medidas = await screen.findByRole('region', { name: 'Tus medidas' })
+    const aviso = await within(medidas).findByRole('alert')
+    falla = false
+    await userEvent.click(within(aviso).getByRole('button', { name: 'Intentar de nuevo' }))
+    expect(await within(medidas).findByRole('combobox', { name: 'Medida' })).toBeInTheDocument()
   })
 })
