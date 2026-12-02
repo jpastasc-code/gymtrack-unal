@@ -17,6 +17,7 @@ import {
 import type { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import type { AccesoActualDto, RegistroAccesoDto } from './acceso.dto';
+import { fechaReserva, reservaEnCurso } from './gimnasio.horario';
 
 const PERIODO_CIERRE_MS = 30_000;
 const camposAcceso = {
@@ -26,9 +27,6 @@ const camposAcceso = {
   salida: true,
   salidaAutomatica: true,
 } as const;
-
-const fechaReserva = (ahora: Date) =>
-  new Date(`${fechaEnColombia(ahora)}T00:00:00Z`);
 
 function limites(reserva: {
   fecha: Date;
@@ -72,12 +70,7 @@ export class AccesoService implements OnModuleInit, OnModuleDestroy {
     ahora = new Date(),
   ): Promise<AccesoActualDto> {
     const hoy = fechaEnColombia(ahora);
-    const hora = timeDeHora(horaEnColombia(ahora));
-    const vigente = {
-      estado: 'CONFIRMADA',
-      fecha: fechaReserva(ahora),
-      franja: { horaInicio: { lte: hora }, horaFin: { gt: hora } },
-    } as const;
+    const vigente = reservaEnCurso(ahora);
     const [ultimo, reserva, aforo] = await this.prisma.$transaction(
       [
         this.prisma.registroAcceso.findFirst({

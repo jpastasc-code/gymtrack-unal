@@ -27,6 +27,7 @@ Cada decisión que afecta a todo el equipo queda aquí: qué se decidió, por qu
 | DT-16 | Permisos por rol y panel del personal | Propuesta | 2026-11-21 |
 | DT-17 | Acceso y ocupación del gimnasio (GYMM-32) | Aceptada | 2026-12-01 |
 | DT-18 | Gráficas de progreso con Recharts, calculadas en la web | Aceptada | 2026-11-25 |
+| DT-19 | Aforo actual del gimnasio (GYMM-33) | Propuesta | 2026-12-01 |
 
 ---
 
@@ -76,7 +77,7 @@ Cada decisión que afecta a todo el equipo queda aquí: qué se decidió, por qu
 - Accedemos con Prisma 7 y el adaptador `@prisma/adapter-pg`.
 
 **Por qué:**
-- Supabase trae PostgreSQL administrado, Auth y Realtime (para el aforo, GYMM-33) sin montar servidores.
+- Supabase trae PostgreSQL administrado, Auth y Realtime sin montar servidores.
 - Prisma nos da tipos generados y migraciones versionadas.
 
 **Implica:**
@@ -374,3 +375,9 @@ El API revisa los accesos vencidos cada 30 segundos y guarda como salida la hora
 **Implica:**
 - GYMM-35 (evolución de medidas corporales) usa el mismo componente, `GraficaEvolucion`, con las series que arma `seriesDeMedidas` (`features/progreso/medidas.ts`) a partir de `GET /api/perfil/evaluaciones`: peso, porcentaje de grasa, perímetros y pliegues. Los tests físicos no se grafican porque no son medidas corporales.
 - Un ejercicio sin carga (peso corporal) no tiene gráfica de kilos: la pantalla lo explica y remite a las repeticiones.
+
+## DT-19 · Aforo actual del gimnasio (GYMM-33)
+
+Una persona cuenta si tiene un acceso abierto y su reserva confirmada está dentro de su franja. La franja usa hora de Colombia e incluye el inicio hasta antes del fin. El mismo criterio se usa en el registro de acceso y en la consulta de aforo.
+
+El cupo de referencia es el mayor de las franjas en curso que estén habilitadas o conserven reservas vigentes. Las franjas comparten el mismo gimnasio. Se muestra ocupación baja por debajo del 50 %, media desde el 50 % y alta desde el 80 %. Fuera de horario, el nivel y el cupo son nulos.
