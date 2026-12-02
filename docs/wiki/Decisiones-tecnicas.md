@@ -350,3 +350,9 @@ Ejemplo, con la deportista del seed: 62,5 kg, 24,5 % de grasa, actividad moderad
 - El decorador `@Roles` desaparece: ninguna ruta pide un rol.
 - Con GYMM-47 el instructor ya puede configurar los cupos del gimnasio, el horario de la cancha y cancelar reservas ajenas.
 - Excepción acordada: cancelar reservas ajenas de la cancha se sigue haciendo desde la pantalla Cancha (`/reservas/cancha`), donde está la semana con las reservas. Solo lo ve quien tiene `GESTIONAR_CANCHA`, también en el modo deportista.
+
+## DT-17 · Acceso y ocupación del gimnasio (GYMM-32)
+
+Una reserva confirmada admite una entrada durante su franja en hora de Colombia. El cierre libera el cupo para otra persona y conserva la reserva como historial. La persona puede reservar otra franja para volver a entrar.
+
+El API revisa los accesos vencidos cada 30 segundos y guarda como salida la hora de fin de la franja. La consulta de aforo excluye accesos vencidos desde esa hora, incluso mientras la actualización está pendiente. Al reiniciar, el API recupera los cierres pendientes en el siguiente ciclo.

@@ -53,7 +53,7 @@ export class GimnasioController {
   @ApiOperation({
     summary: 'Cupos del gimnasio de hoy y los próximos días',
     description:
-      'Cada franja habilitada con su cupo máximo, los cupos libres y su estado para quien consulta: DISPONIBLE, LLENA, TUYA (ya tienes cupo) o PASADA (ya terminó). Horas de Colombia.',
+      'Cada franja habilitada con su cupo máximo, los cupos libres y su estado para quien consulta: DISPONIBLE, LLENA, TUYA (ya tienes cupo), USADA (ya registraste la salida) o PASADA (ya terminó). Horas de Colombia.',
   })
   @ApiOkResponse({ description: 'Hoy y los 6 días siguientes.' })
   disponibilidad(
