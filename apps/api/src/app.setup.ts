@@ -1,5 +1,6 @@
 import { INestApplication } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import type { Express } from 'express';
 import { crearValidationPipe } from './validacion';
 
 export const API_PREFIX = 'api';
@@ -19,10 +20,23 @@ export function parseCorsOrigins(value: string | undefined): string[] | true {
 }
 
 /**
- * Configuración común de la aplicación: prefijo global, CORS y Swagger.
+ * Cuántos proxies hay entre el cliente y el API (TRUST_PROXY, por defecto 1: el de Render).
+ * Express toma la IP del cliente de X-Forwarded-For saltando esa cantidad de proxies, y el
+ * límite de peticiones cuenta por esa IP. Sin esto, todas las peticiones parecerían venir
+ * del proxy y compartirían un solo contador.
+ */
+export function leerSaltosProxy(valor: string | undefined): number {
+  const saltos = Number(valor);
+  return valor?.trim() && Number.isInteger(saltos) && saltos >= 0 ? saltos : 1;
+}
+
+/**
+ * Configuración común de la aplicación: proxy, prefijo global, CORS y Swagger.
  * Se usa tanto en main.ts como en las pruebas e2e para que se comporten igual.
  */
 export function configureApp(app: INestApplication): void {
+  const express: Express = app.getHttpAdapter().getInstance();
+  express.set('trust proxy', leerSaltosProxy(process.env.TRUST_PROXY));
   app.setGlobalPrefix(API_PREFIX);
   app.useGlobalPipes(crearValidationPipe());
   app.enableCors({ origin: parseCorsOrigins(process.env.CORS_ORIGINS) });

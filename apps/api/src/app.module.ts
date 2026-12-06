@@ -7,6 +7,7 @@ import { CanchaModule } from './cancha/cancha.module';
 import { EjerciciosModule } from './ejercicios/ejercicios.module';
 import { EvaluacionesModule } from './evaluaciones/evaluaciones.module';
 import { GimnasioModule } from './gimnasio/gimnasio.module';
+import { LimitePeticionesModule } from './limite-peticiones/limite-peticiones.module';
 import { NutricionModule } from './nutricion/nutricion.module';
 import { PerfilModule } from './perfil/perfil.module';
 import { PrismaModule } from './prisma/prisma.module';
@@ -18,6 +19,8 @@ import { SesionesModule } from './sesiones/sesiones.module';
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
     PrismaModule,
+    // Antes que AuthModule: su guard corre primero y también frena las peticiones sin sesión.
+    LimitePeticionesModule,
     AuthModule,
     PerfilModule,
     EjerciciosModule,

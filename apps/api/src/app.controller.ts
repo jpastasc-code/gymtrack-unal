@@ -7,6 +7,7 @@ import {
 } from '@nestjs/swagger';
 import { AppService } from './app.service';
 import { Publico } from './auth/auth.decorators';
+import { SinLimite } from './limite-peticiones/limite-peticiones.module';
 import type { HealthResponse, WelcomeResponse } from './app.service';
 
 @ApiTags('Sistema')
@@ -23,6 +24,8 @@ export class AppController {
   }
 
   @Get('health')
+  // Render lo consulta para saber si el despliegue está sano: nunca debe responder 429.
+  @SinLimite()
   @ApiOperation({ summary: 'Chequeo de salud del API y de la base de datos' })
   @ApiOkResponse({ description: 'El API y la base de datos responden.' })
   @ApiServiceUnavailableResponse({
