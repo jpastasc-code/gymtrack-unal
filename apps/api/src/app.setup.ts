@@ -1,4 +1,4 @@
-import { INestApplication } from '@nestjs/common';
+import { INestApplication, Logger } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import type { Express } from 'express';
 import { crearValidationPipe } from './validacion';
@@ -17,6 +17,21 @@ export function parseCorsOrigins(value: string | undefined): string[] | true {
     .map((origin) => origin.trim())
     .filter((origin) => origin.length > 0);
   return origins.length > 0 ? origins : true;
+}
+
+/**
+ * En producción, CORS_ORIGINS vacía deja el API y el WebSocket del aforo abiertos a
+ * cualquier origen. No se detiene el arranque para no tumbar el despliegue: solo se avisa.
+ */
+export function advertenciaCors(
+  env: NodeJS.ProcessEnv = process.env,
+): string | undefined {
+  if (env.NODE_ENV !== 'production') return undefined;
+  if (parseCorsOrigins(env.CORS_ORIGINS) !== true) return undefined;
+  return (
+    'CORS_ORIGINS está vacía en producción: el API acepta peticiones de cualquier origen. ' +
+    'Defínela en Render con la URL de la web, p. ej. https://gymtrack-unal.vercel.app'
+  );
 }
 
 /**
@@ -40,6 +55,8 @@ export function configureApp(app: INestApplication): void {
   app.setGlobalPrefix(API_PREFIX);
   app.useGlobalPipes(crearValidationPipe());
   app.enableCors({ origin: parseCorsOrigins(process.env.CORS_ORIGINS) });
+  const avisoCors = advertenciaCors();
+  if (avisoCors) new Logger('CORS').warn(avisoCors);
 
   if (publicaDocs()) configurarSwagger(app);
 }

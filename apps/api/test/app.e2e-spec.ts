@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { INestApplication } from '@nestjs/common';
+import { INestApplication, Logger } from '@nestjs/common';
 import request from 'supertest';
 import { App } from 'supertest/types';
 import { AppModule } from './../src/app.module';
@@ -70,8 +70,9 @@ describe('API (e2e)', () => {
   });
 });
 
-describe('Swagger según el entorno (e2e)', () => {
+describe('Configuración según el entorno (e2e)', () => {
   const nodeEnvOriginal = process.env.NODE_ENV;
+  const corsOriginal = process.env.CORS_ORIGINS;
 
   async function crearApp(nodeEnv: string | undefined) {
     if (nodeEnv === undefined) delete process.env.NODE_ENV;
@@ -90,6 +91,25 @@ describe('Swagger según el entorno (e2e)', () => {
 
   afterEach(() => {
     process.env.NODE_ENV = nodeEnvOriginal;
+    if (corsOriginal === undefined) delete process.env.CORS_ORIGINS;
+    else process.env.CORS_ORIGINS = corsOriginal;
+    jest.restoreAllMocks();
+  });
+
+  it('en producción sin CORS_ORIGINS arranca y escribe una advertencia en el log', async () => {
+    const advertencia = jest
+      .spyOn(Logger.prototype, 'warn')
+      .mockImplementation(() => undefined);
+    process.env.CORS_ORIGINS = '';
+    const app = await crearApp('production');
+    try {
+      expect(advertencia).toHaveBeenCalledWith(
+        expect.stringContaining('CORS_ORIGINS está vacía en producción'),
+      );
+      await request(app.getHttpServer()).get('/api/health').expect(200);
+    } finally {
+      await app.close();
+    }
   });
 
   it('no publica /api/docs ni /api/docs-json con NODE_ENV=production', async () => {
