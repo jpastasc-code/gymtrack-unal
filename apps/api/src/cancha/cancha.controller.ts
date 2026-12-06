@@ -22,10 +22,15 @@ import {
   ApiOkResponse,
   ApiOperation,
   ApiTags,
+  ApiTooManyRequestsResponse,
 } from '@nestjs/swagger';
 import { tienePermiso } from '@gymtrack/shared';
 import { Permisos } from '../auth/auth.decorators';
 import { UsuarioActual } from '../auth/usuario-actual.decorator';
+import {
+  LimiteReservas,
+  MENSAJE_LIMITE_RESERVAS,
+} from '../limite-peticiones/limite-peticiones.module';
 import type { Usuario } from '../generated/prisma/client';
 import {
   ActualizarFranjaDto,
@@ -76,6 +81,8 @@ export class CanchaController {
   }
 
   @Post('reservas')
+  @LimiteReservas()
+  @ApiTooManyRequestsResponse({ description: MENSAJE_LIMITE_RESERVAS })
   @ApiOperation({
     summary: 'Reservar una franja de la cancha',
     description:
@@ -97,6 +104,8 @@ export class CanchaController {
   }
 
   @Post('reservas/:id/cancelar')
+  @LimiteReservas()
+  @ApiTooManyRequestsResponse({ description: MENSAJE_LIMITE_RESERVAS })
   @HttpCode(204)
   @ApiOperation({
     summary: 'Cancelar una reserva de la cancha',

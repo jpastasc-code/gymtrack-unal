@@ -20,9 +20,14 @@ import {
   ApiOkResponse,
   ApiOperation,
   ApiTags,
+  ApiTooManyRequestsResponse,
 } from '@nestjs/swagger';
 import { Permisos } from '../auth/auth.decorators';
 import { UsuarioActual } from '../auth/usuario-actual.decorator';
+import {
+  LimiteReservas,
+  MENSAJE_LIMITE_RESERVAS,
+} from '../limite-peticiones/limite-peticiones.module';
 import type { Usuario } from '../generated/prisma/client';
 import {
   ActualizarFranjaGimnasioDto,
@@ -63,6 +68,8 @@ export class GimnasioController {
   }
 
   @Post('reservas')
+  @LimiteReservas()
+  @ApiTooManyRequestsResponse({ description: MENSAJE_LIMITE_RESERVAS })
   @ApiOperation({
     summary: 'Reservar un cupo en una franja',
     description:
@@ -99,6 +106,8 @@ export class GimnasioController {
   }
 
   @Post('reservas/:id/cancelar')
+  @LimiteReservas()
+  @ApiTooManyRequestsResponse({ description: MENSAJE_LIMITE_RESERVAS })
   @HttpCode(204)
   @ApiOperation({
     summary: 'Cancelar una reserva de cupo',

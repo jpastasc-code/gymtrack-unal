@@ -94,8 +94,8 @@ pnpm dev:web   # Frontend en http://localhost:5173
 | ------ | ----------------- | -------------------------------------- |
 | GET    | `/api`            | "Hola mundo" del API                   |
 | GET    | `/api/health`     | Salud del API y de la BD; 503 si la BD no responde (lo usa Render) |
-| GET    | `/api/docs`       | Documentación Swagger UI               |
-| GET    | `/api/docs-json`  | Especificación OpenAPI en JSON         |
+| GET    | `/api/docs`       | Documentación Swagger UI. **No se publica en producción** (`NODE_ENV=production`). |
+| GET    | `/api/docs-json`  | Especificación OpenAPI en JSON. Tampoco se publica en producción. |
 | GET    | `/api/auth/yo`    | Perfil, rol y `permisos` del usuario con sesión (requiere token). La web decide con `permisos` qué mostrar. |
 | GET    | `/api/perfil`     | Mi perfil completo (datos personales, institucionales y de entrenamiento) |
 | PATCH  | `/api/perfil`     | Actualiza mis datos personales, objetivo y nivel de actividad. Documento, correo y rol no se pueden editar. |
@@ -127,6 +127,14 @@ pnpm dev:web   # Frontend en http://localhost:5173
 
 Todas las rutas exigen `Authorization: Bearer <token de Supabase>` salvo las marcadas con `@Publico()` (`/api`, `/api/health`). Para restringir una ruta usa `@Permisos('GESTIONAR_RUTINAS', …)`: deja pasar a quien tenga al menos uno de esos permisos según su rol, que se lee de la tabla `usuario`. En Swagger, el botón **Authorize** acepta el token.
 
+### Seguridad del API ([DT-21](docs/wiki/Decisiones-tecnicas.md#dt-21--endurecimiento-de-seguridad-antes-de-la-demo-final-gymm-36))
+
+- **Swagger** (`/api/docs` y `/api/docs-json`) solo existe fuera de producción: en `pnpm dev:api`, en `pnpm demo` y en las pruebas. En Render no se publica.
+- **Límite de peticiones por IP:** 300 por minuto entre todas las rutas y, además, 20 por minuto para crear y cancelar reservas del gimnasio y de la cancha. Al pasarse, el API responde `429` con un mensaje en español. `GET /api/health` y el WebSocket del aforo no cuentan. Se ajustan con `LIMITE_PETICIONES_POR_MINUTO` y `LIMITE_RESERVAS_POR_MINUTO`. Para marcar otra ruta como sensible usa `@LimiteReservas()`, y para excluirla, `@SinLimite()`.
+- **IP real detrás de Render:** `TRUST_PROXY` (por defecto `1`) dice cuántos proxies saltar en `X-Forwarded-For`.
+- **Cabeceras de seguridad** con helmet. En producción, además, una CSP que no permite cargar nada, porque el API solo responde JSON.
+- **CORS:** si `NODE_ENV=production` y `CORS_ORIGINS` está vacía, el API arranca igual pero escribe una advertencia en el log.
+
 Los errores de validación responden `400` con `{ message, errores: { campo: "mensaje en español" } }`, para que la web muestre cada error junto a su campo.
 
 ### Roles y permisos
@@ -150,7 +158,11 @@ Nunca subas archivos `.env` al repositorio; usa los `.env.example` como plantill
 | Variable       | Obligatoria | Por defecto | Descripción |
 | -------------- | ----------- | ----------- | ----------- |
 | `PORT`         | No          | `3000`      | Puerto HTTP. En Render lo asigna la plataforma. |
-| `CORS_ORIGINS` | En producción | *(vacío = cualquier origen)* | Orígenes permitidos separados por coma, p. ej. `https://gymtrack-unal.vercel.app,http://localhost:5173`. |
+| `CORS_ORIGINS` | En producción | *(vacío = cualquier origen)* | Orígenes permitidos separados por coma, p. ej. `https://gymtrack-unal.vercel.app,http://localhost:5173`. En producción, si está vacía, el API lo advierte en el log al arrancar. |
+| `NODE_ENV` | En producción | — | `production` en Render (`render.yaml`). Con ese valor no se publica Swagger y el API envía su CSP. |
+| `LIMITE_PETICIONES_POR_MINUTO` | No | `300` | Peticiones por minuto y por IP, sumando todas las rutas. |
+| `LIMITE_RESERVAS_POR_MINUTO` | No | `20` | Reservas creadas o canceladas por minuto y por IP (gimnasio y cancha). |
+| `TRUST_PROXY` | No | `1` | Proxies entre el cliente y el API. Con `1` se toma la IP que agrega el proxy de Render en `X-Forwarded-For`; `0` si el API recibe las conexiones directo. |
 | `DATABASE_URL` | Sí          | —           | Conexión de Supabase por el pooler en **modo transacción** (puerto 6543, con `?pgbouncer=true`). La usa el API. |
 | `DIRECT_URL`   | Para migrar y sembrar | — | Conexión de Supabase por el pooler en **modo sesión** (puerto 5432). La usan `prisma migrate` y el seed. |
 | `SUPABASE_URL` | Sí          | — | `https://ubijemneujcpxdzwoufk.supabase.co`. El API valida los tokens de sesión con las claves públicas de este proyecto; sin ella, toda ruta protegida responde 401. |
@@ -237,3 +249,4 @@ Recomendado: en GitHub, **Settings → Branches**, exigir que el check **CI** pa
 2. En **Root Directory** elige `apps/web` (Vercel toma el resto de `apps/web/vercel.json`).
 3. Agrega `VITE_API_URL` con la URL del API en Render (p. ej. `https://gymtrack-api.onrender.com/api`), `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY`.
 4. Vercel despliega `main` a producción y crea una vista previa por cada Pull Request.
+5. `apps/web/vercel.json` agrega cabeceras de seguridad y una Content-Security-Policy, por ahora en modo **solo reporte** (`Content-Security-Policy-Report-Only`): el navegador avisa en la consola lo que bloquearía, pero no bloquea nada. Cuando la vista previa de Vercel no muestre avisos de CSP en la consola, cambia la clave a `Content-Security-Policy` para aplicarla ([DT-21](docs/wiki/Decisiones-tecnicas.md#dt-21--endurecimiento-de-seguridad-antes-de-la-demo-final-gymm-36)). Su `connect-src` nombra el API en Render (`https://` y `wss://` de `gymtrack-api-0q7w.onrender.com`) y Supabase. **Si cambia la URL del API o el proyecto de Supabase, actualiza también la CSP**, o el navegador bloqueará las peticiones.

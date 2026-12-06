@@ -29,6 +29,7 @@ Cada decisión que afecta a todo el equipo queda aquí: qué se decidió, por qu
 | DT-18 | Gráficas de progreso con Recharts, calculadas en la web | Aceptada | 2026-11-25 |
 | DT-19 | Aforo actual del gimnasio (GYMM-33) | Propuesta | 2026-12-01 |
 | DT-20 | Pruebas E2E de la web con Playwright sobre el modo demo (GYMM-36) | Propuesta | 2026-12-01 |
+| DT-21 | Endurecimiento de seguridad antes de la demo final (GYMM-36) | Propuesta | 2026-12-06 |
 
 ---
 
@@ -399,3 +400,25 @@ El WebSocket autenticado utiliza `/api/gimnasio/aforo/ws` sobre el puerto del AP
 - Los archivos se llaman `*.e2e.ts` para que Vitest no los tome. El script no se llama `test:e2e` para que el job de pruebas del API no intente levantar la demo.
 - En local se necesita Docker (o `DEMO_DATABASE_URL`) como para `pnpm demo`. Si la demo ya está corriendo, Playwright la reutiliza.
 - En el CI la demo se levanta en un paso aparte y Playwright la reutiliza: en Linux, Playwright no logra cerrar los procesos que lanza la demo y el job se queda colgado.
+
+## DT-21 · Endurecimiento de seguridad antes de la demo final (GYMM-36)
+
+**Decisión:**
+- **Dependencias:** se corrigen las vulnerabilidades de `pnpm audit` que llegan a producción subiendo versiones directas, sin `pnpm.overrides`: NestJS 12.6.3 (trae express 5.3.0, multer 2.5.0, body-parser 2.4.0 y qs 6.17.1) y react-router 8.5.3. No se suben versiones mayores de NestJS, React, Vite ni Prisma.
+- **Límite de peticiones** con `@nestjs/throttler`, por IP y en la memoria del proceso: 300 peticiones por minuto sumando todas las rutas, y 20 por minuto para crear y cancelar reservas del gimnasio y de la cancha. Al pasarse responde `429` con un mensaje en español. `GET /api/health` queda fuera (Render lo usa para verificar el despliegue) y el WebSocket del aforo no pasa por los guards de Nest. Su guard va antes que el de autenticación, así también frena las peticiones sin sesión.
+- **IP real:** Express confía en un proxy (`trust proxy` = `TRUST_PROXY`, por defecto 1) y toma la IP del cliente que agrega el proxy de Render en `X-Forwarded-For`.
+- **Swagger** solo se publica fuera de producción (`NODE_ENV !== 'production'`): en desarrollo, en `pnpm demo` y en las pruebas.
+- **CORS:** en producción, si `CORS_ORIGINS` está vacía, el API arranca y escribe una advertencia en el log. No se detiene el arranque para no tumbar el despliegue.
+- **Cabeceras:** el API usa helmet; en producción su CSP no permite cargar nada (`default-src 'none'`), porque solo responde JSON. La web declara en `apps/web/vercel.json` `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, `X-Frame-Options`, `Strict-Transport-Security` y una Content-Security-Policy.
+- **CSP de la web:** `script-src 'self'` (el build no tiene scripts en línea), `style-src 'self' 'unsafe-inline'` (estilos en línea de Recharts y de las barras de progreso), `img-src 'self' data: blob:`, `font-src 'self' data:`, `worker-src 'self'` (service worker de la PWA) y `connect-src` con el API en Render por `https://` y `wss://` y Supabase Auth.
+- **CSP en modo solo reporte** (`Content-Security-Policy-Report-Only`) por ahora. Con las mismas cabeceras servidas en local sobre la demo, la app no tuvo violaciones. Pero la vista previa de Vercel exige iniciar sesión en Vercel y no se pudo revisar ahí. En este modo el navegador solo avisa en la consola. Cuando la vista previa no muestre avisos, se cambia la clave a `Content-Security-Policy`.
+
+**Por qué:**
+- El límite es por minuto y no más bajo porque en el campus mucha gente sale a internet por la misma IP pública: con 100 peticiones por minuto, un salón usando la app al tiempo durante la demo podía recibir `429`. Cada variable permite ajustarlo en Render sin cambiar código.
+- Con un contador por IP compartido entre rutas, el límite general significa lo que dice. `@nestjs/throttler` por defecto lleva un contador por ruta.
+- Los contadores en memoria bastan para la única instancia del plan gratuito de Render. Con varias instancias habría que llevarlos a un almacenamiento compartido (p. ej. Redis).
+
+**Implica:**
+- Si cambia la URL del API en Render o el proyecto de Supabase, hay que actualizar la CSP de `apps/web/vercel.json`.
+- Render no documenta cuántos proxies hay delante del servicio. Si los logs muestran que todas las peticiones llegan con la misma IP, hay que ajustar `TRUST_PROXY`.
+- Quedan fuera de este cambio las vulnerabilidades de herramientas de desarrollo (CLI de Prisma, jest, vitest, eslint, Nest CLI); no llegan al código que corre en producción.
