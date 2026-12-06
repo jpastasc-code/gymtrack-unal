@@ -124,6 +124,35 @@ describe('Configuración según el entorno (e2e)', () => {
     }
   });
 
+  it('en producción responde con cabeceras de seguridad y una CSP que no carga nada', async () => {
+    const app = await crearApp('production');
+    try {
+      const res = await request(app.getHttpServer()).get('/api').expect(200);
+      expect(res.headers).toMatchObject({
+        'x-content-type-options': 'nosniff',
+        'x-frame-options': 'SAMEORIGIN',
+        'content-security-policy': "default-src 'none';frame-ancestors 'none'",
+      });
+      expect(res.headers['strict-transport-security']).toContain('max-age=');
+      expect(res.headers['x-powered-by']).toBeUndefined();
+    } finally {
+      await app.close();
+    }
+  });
+
+  it('fuera de producción no envía CSP para que Swagger cargue, pero sí el resto de cabeceras', async () => {
+    const app = await crearApp('development');
+    try {
+      const res = await request(app.getHttpServer())
+        .get('/api/docs/')
+        .expect(200);
+      expect(res.headers['content-security-policy']).toBeUndefined();
+      expect(res.headers['x-content-type-options']).toBe('nosniff');
+    } finally {
+      await app.close();
+    }
+  });
+
   it.each([undefined, 'development'])(
     'publica Swagger con NODE_ENV=%p (desarrollo y pnpm demo)',
     async (nodeEnv) => {

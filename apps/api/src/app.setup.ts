@@ -1,6 +1,7 @@
 import { INestApplication, Logger } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import type { Express } from 'express';
+import helmet, { type HelmetOptions } from 'helmet';
 import { crearValidationPipe } from './validacion';
 
 export const API_PREFIX = 'api';
@@ -52,6 +53,7 @@ export function leerSaltosProxy(valor: string | undefined): number {
 export function configureApp(app: INestApplication): void {
   const express: Express = app.getHttpAdapter().getInstance();
   express.set('trust proxy', leerSaltosProxy(process.env.TRUST_PROXY));
+  app.use(helmet(opcionesHelmet()));
   app.setGlobalPrefix(API_PREFIX);
   app.useGlobalPipes(crearValidationPipe());
   app.enableCors({ origin: parseCorsOrigins(process.env.CORS_ORIGINS) });
@@ -59,6 +61,27 @@ export function configureApp(app: INestApplication): void {
   if (avisoCors) new Logger('CORS').warn(avisoCors);
 
   if (publicaDocs()) configurarSwagger(app);
+}
+
+/**
+ * Cabeceras de seguridad (helmet). El API solo responde JSON, así que en producción su CSP
+ * no permite cargar nada. Donde se publica Swagger se omite la CSP: su página carga scripts
+ * y estilos propios. El WebSocket del aforo no pasa por aquí (evento `upgrade`).
+ */
+export function opcionesHelmet(
+  env: NodeJS.ProcessEnv = process.env,
+): HelmetOptions {
+  return {
+    contentSecurityPolicy: publicaDocs(env)
+      ? false
+      : {
+          useDefaults: false,
+          directives: {
+            defaultSrc: ["'none'"],
+            frameAncestors: ["'none'"],
+          },
+        },
+  };
 }
 
 /**
