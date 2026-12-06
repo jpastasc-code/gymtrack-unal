@@ -41,6 +41,18 @@ export function configureApp(app: INestApplication): void {
   app.useGlobalPipes(crearValidationPipe());
   app.enableCors({ origin: parseCorsOrigins(process.env.CORS_ORIGINS) });
 
+  if (publicaDocs()) configurarSwagger(app);
+}
+
+/**
+ * Swagger (/api/docs y /api/docs-json) solo se publica fuera de producción: en desarrollo,
+ * en el modo demo y en las pruebas. En producción mostraría a cualquiera el mapa del API.
+ */
+export function publicaDocs(env: NodeJS.ProcessEnv = process.env): boolean {
+  return env.NODE_ENV !== 'production';
+}
+
+function configurarSwagger(app: INestApplication): void {
   const config = new DocumentBuilder()
     .setTitle('GymTrack UNAL API')
     .setDescription('API del gimnasio de la Universidad Nacional')

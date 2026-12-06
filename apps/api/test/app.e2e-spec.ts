@@ -69,3 +69,51 @@ describe('API (e2e)', () => {
     );
   });
 });
+
+describe('Swagger según el entorno (e2e)', () => {
+  const nodeEnvOriginal = process.env.NODE_ENV;
+
+  async function crearApp(nodeEnv: string | undefined) {
+    if (nodeEnv === undefined) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = nodeEnv;
+    const moduleFixture = await Test.createTestingModule({
+      imports: [AppModule],
+    })
+      .overrideProvider(PrismaService)
+      .useValue({ estaDisponible: () => Promise.resolve(true) })
+      .compile();
+    const app = moduleFixture.createNestApplication<INestApplication<App>>();
+    configureApp(app);
+    await app.init();
+    return app;
+  }
+
+  afterEach(() => {
+    process.env.NODE_ENV = nodeEnvOriginal;
+  });
+
+  it('no publica /api/docs ni /api/docs-json con NODE_ENV=production', async () => {
+    const app = await crearApp('production');
+    try {
+      await request(app.getHttpServer()).get('/api/docs').expect(404);
+      await request(app.getHttpServer()).get('/api/docs-json').expect(404);
+      // El resto del API sigue respondiendo.
+      await request(app.getHttpServer()).get('/api').expect(200);
+    } finally {
+      await app.close();
+    }
+  });
+
+  it.each([undefined, 'development'])(
+    'publica Swagger con NODE_ENV=%p (desarrollo y pnpm demo)',
+    async (nodeEnv) => {
+      const app = await crearApp(nodeEnv);
+      try {
+        await request(app.getHttpServer()).get('/api/docs').expect(200);
+        await request(app.getHttpServer()).get('/api/docs-json').expect(200);
+      } finally {
+        await app.close();
+      }
+    },
+  );
+});
