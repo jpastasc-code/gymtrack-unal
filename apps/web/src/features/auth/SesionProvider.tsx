@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import type { Session } from '@supabase/supabase-js'
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { ApiError, apiFetch, configurarProveedorToken } from '../../lib/api/client'
 import { supabase } from '../../lib/supabase'
 import { mensajeErrorLogin } from './mensajes'
@@ -15,6 +15,8 @@ export function SesionProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient()
   const [session, setSession] = useState<Session | null>(null)
   const [estado, setEstado] = useState<EstadoSesion>(supabase ? 'cargando' : 'sin-sesion')
+  /** Cuenta cuyos datos hay en caché: `undefined` mientras no se sabe, `null` sin sesión. */
+  const idActual = useRef<string | null | undefined>(undefined)
 
   useEffect(() => {
     if (!supabase) return
@@ -27,10 +29,15 @@ export function SesionProvider({ children }: { children: ReactNode }) {
     let activo = true
     void cliente.auth.getSession().then(({ data }) => {
       if (!activo) return
+      idActual.current ??= data.session?.user.id ?? null
       setSession(data.session)
       setEstado(data.session ? 'con-sesion' : 'sin-sesion')
     })
     const { data } = cliente.auth.onAuthStateChange((_evento, nueva) => {
+      // Al salir o al entrar con otra cuenta, los datos en caché son de la persona anterior.
+      const idNuevo = nueva?.user.id ?? null
+      if (idActual.current !== undefined && idActual.current !== idNuevo) queryClient.removeQueries()
+      idActual.current = idNuevo
       setSession(nueva)
       setEstado(nueva ? 'con-sesion' : 'sin-sesion')
     })
@@ -39,7 +46,7 @@ export function SesionProvider({ children }: { children: ReactNode }) {
       data.subscription.unsubscribe()
       configurarProveedorToken(() => null)
     }
-  }, [])
+  }, [queryClient])
 
   const idUsuario = session?.user.id
   const consultaPerfil = useQuery({
@@ -51,7 +58,8 @@ export function SesionProvider({ children }: { children: ReactNode }) {
 
   const cerrarSesion = useCallback(async () => {
     await supabase?.auth.signOut()
-    queryClient.removeQueries({ queryKey: ['auth'] })
+    // Nada de la cuenta que sale debe verse en la siguiente (perfil, rutina, reservas…).
+    queryClient.removeQueries()
   }, [queryClient])
 
   // Si el API dice que el token ya no sirve, la sesión local tampoco.

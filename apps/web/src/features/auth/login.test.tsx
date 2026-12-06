@@ -1,7 +1,7 @@
-import { screen, waitFor } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { renderApp, simularApi } from '../../test/renderApp'
+import { PERFIL_COMPLETO, PERFIL_INSTRUCTOR, renderApp, simularApi } from '../../test/renderApp'
 import { crearSupabaseFalso } from '../../test/supabaseFalso'
 import { RutaProtegida } from './RutaProtegida'
 
@@ -82,6 +82,37 @@ describe('inicio de sesión (GYMM-10)', () => {
     expect(screen.getByText('Deportista')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Cerrar sesión' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/login'))
+  })
+
+  it('al cambiar de cuenta, el perfil muestra la nueva sin recargar la página', async () => {
+    falso().conSesion()
+    // El API responde según el token: deportista o instructor.
+    const apiBase = simularApi()
+    const esInstructor = (init?: RequestInit) =>
+      new Headers(init?.headers).get('Authorization') === 'Bearer token-de-instructor@gymtrack.test'
+    vi.stubGlobal(
+      'fetch',
+      vi.fn<typeof fetch>(async (entrada, init) => {
+        const url = String(entrada)
+        if (esInstructor(init) && url.endsWith('/auth/yo')) return new Response(JSON.stringify(PERFIL_INSTRUCTOR))
+        if (esInstructor(init) && url.endsWith('/perfil')) {
+          return new Response(JSON.stringify({ ...PERFIL_COMPLETO, ...PERFIL_INSTRUCTOR, documento: '1000000002' }))
+        }
+        return apiBase(entrada, init)
+      }),
+    )
+
+    const router = renderApp('/perfil')
+    const datos = () => screen.findByRole('region', { name: 'Datos institucionales' })
+    expect(within(await datos()).getByText('deportista@gymtrack.test')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Cerrar sesión' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/login'))
+
+    await llenarLogin('instructor@gymtrack.test', 'clave-correcta')
+    await waitFor(() => expect(router.state.location.pathname).not.toBe('/login'))
+    await router.navigate('/perfil')
+    expect(within(await datos()).getByText('instructor@gymtrack.test')).toBeInTheDocument()
+    expect(screen.queryByText('deportista@gymtrack.test')).not.toBeInTheDocument()
   })
 
   it('una cuenta sin perfil en GymTrack ve el motivo y puede salir', async () => {
