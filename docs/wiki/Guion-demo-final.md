@@ -21,6 +21,13 @@ Recorrido de unos **15 minutos** que cuenta GymTrack como lo vive la gente del g
 
 Todas las cuentas usan la contraseña `gymtrack-demo`.
 
+### Datos de la demo en producción
+
+Si se presenta en producción (Vercel + Render), el historial de Daniela (3 evaluaciones y 8 sesiones) se carga con un botón, también desde el celular:
+
+1. **Una sola vez:** en GitHub, *Settings → Secrets and variables → Actions → New repository secret*, crear `DATABASE_URL` con el mismo valor que tiene el API en Render (*Render → gymtrack-api → Environment*).
+2. **Actions → Cargar datos de la demo → Run workflow.** Tarda unos 2 minutos y se puede repetir sin duplicar nada.
+
 ### El día anterior
 
 - [ ] Actualizar `main`, `pnpm install` y correr `pnpm demo` de principio a fin una vez.
