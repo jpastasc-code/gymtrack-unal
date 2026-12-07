@@ -43,8 +43,8 @@ describe('evolucionPorSesion', () => {
       { fecha: '2026-11-02T13:00:00.000Z', series: series([40, 12], [42.5, 10]) },
     ])
     expect(evolucion).toEqual([
-      { fecha: '2026-11-02T13:00:00.000Z', cargaMaximaKg: 42.5, volumenKg: 905 },
-      { fecha: '2026-11-05T13:00:00.000Z', cargaMaximaKg: 50, volumenKg: 1150 },
+      { fecha: '2026-11-02T13:00:00.000Z', cargaMaximaKg: 42.5, volumenKg: 905, repeticiones: 22 },
+      { fecha: '2026-11-05T13:00:00.000Z', cargaMaximaKg: 50, volumenKg: 1150, repeticiones: 24 },
     ])
   })
 
@@ -60,7 +60,7 @@ describe('evolucionPorSesion', () => {
 
   it('en un ejercicio sin peso la carga y el volumen son 0', () => {
     expect(evolucionPorSesion([{ fecha: '2026-11-02', series: series([0, 20]) }])).toEqual([
-      { fecha: '2026-11-02', cargaMaximaKg: 0, volumenKg: 0 },
+      { fecha: '2026-11-02', cargaMaximaKg: 0, volumenKg: 0, repeticiones: 20 },
     ])
   })
 

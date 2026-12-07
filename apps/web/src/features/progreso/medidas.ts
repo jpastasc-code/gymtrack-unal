@@ -1,6 +1,6 @@
 import type { PuntoGrafica } from '../../components/GraficaEvolucion'
 import type { Evaluacion } from '../evaluacion/api'
-import { PERIMETROS, PLIEGUES } from '../evaluacion/rangos'
+import { PERIMETROS, PLIEGUES, TESTS_FISICOS } from '../evaluacion/rangos'
 
 /** Una medida corporal con su valor en cada evaluación donde se tomó (GYMM-35). */
 export interface SerieMedida {
@@ -15,16 +15,17 @@ export interface SerieMedida {
 
 const ORDEN_PERIMETROS = PERIMETROS.map((m) => m.nombre)
 const ORDEN_PLIEGUES = PLIEGUES.map((m) => m.nombre)
+const ORDEN_TESTS = TESTS_FISICOS.map((m) => m.nombre)
 const posicion = (orden: string[], nombre: string) => {
   const i = orden.indexOf(nombre)
   return i === -1 ? orden.length : i
 }
 
 /**
- * Las medidas antropométricas del deportista a partir de sus evaluaciones: peso, porcentaje de
- * grasa, perímetros y pliegues. Los tests físicos no son medidas corporales y quedan fuera.
+ * Lo que el instructor registra en las evaluaciones, para ver su evolución: peso, porcentaje de
+ * grasa, perímetros y pliegues (GYMM-35) y los tests de condición física (flexiones, salto…).
  * Una medida aparece solo si se tomó en al menos una evaluación (el porcentaje de grasa es opcional).
- * Orden: peso, grasa, perímetros y pliegues en el orden del formulario del instructor.
+ * Orden: peso, grasa, perímetros, pliegues y tests, en el orden del formulario del instructor.
  */
 export function seriesDeMedidas(evaluaciones: readonly Evaluacion[]): SerieMedida[] {
   const cronologicas = [...evaluaciones].sort((a, b) => a.fecha.localeCompare(b.fecha))
@@ -46,17 +47,16 @@ export function seriesDeMedidas(evaluaciones: readonly Evaluacion[]): SerieMedid
   const orden = new Map<string, [number, number]>()
   for (const e of cronologicas) {
     for (const m of e.medidas) {
-      if (m.tipo === 'TEST_FISICO') continue
-      const esPerimetro = m.tipo === 'PERIMETRO'
+      const tipo = m.tipo === 'PERIMETRO' ? 0 : m.tipo === 'PLIEGUE' ? 1 : 2
       const clave = `${m.tipo}:${m.nombre}:${m.unidad}`
       if (!otras.has(clave)) {
         otras.set(clave, {
           clave,
-          nombre: `${esPerimetro ? 'Perímetro' : 'Pliegue'} de ${m.nombre.toLowerCase()}`,
+          nombre: tipo === 2 ? m.nombre : `${tipo === 0 ? 'Perímetro' : 'Pliegue'} de ${m.nombre.toLowerCase()}`,
           unidad: m.unidad,
           puntos: [],
         })
-        orden.set(clave, [esPerimetro ? 0 : 1, posicion(esPerimetro ? ORDEN_PERIMETROS : ORDEN_PLIEGUES, m.nombre)])
+        orden.set(clave, [tipo, posicion([ORDEN_PERIMETROS, ORDEN_PLIEGUES, ORDEN_TESTS][tipo], m.nombre)])
       }
       otras.get(clave)!.puntos.push({ fecha: e.fecha, valor: m.valor })
     }

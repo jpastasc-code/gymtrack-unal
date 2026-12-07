@@ -38,7 +38,7 @@ describe('seriesDeMedidas (GYMM-35)', () => {
     expect(sinNinguna.map((s) => s.clave)).toEqual(['peso'])
   })
 
-  it('incluye perímetros y pliegues en el orden del formulario, pero no los tests físicos', () => {
+  it('incluye perímetros, pliegues y tests físicos en el orden del formulario', () => {
     const series = seriesDeMedidas([
       evaluacion('2026-09-22', {
         medidas: [
@@ -55,6 +55,7 @@ describe('seriesDeMedidas (GYMM-35)', () => {
       'Perímetro de cintura',
       'Perímetro de cadera',
       'Pliegue de tríceps',
+      'Flexiones en 1 minuto',
     ])
     expect(series.find((s) => s.nombre === 'Pliegue de tríceps')?.unidad).toBe('mm')
   })

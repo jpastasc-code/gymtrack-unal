@@ -64,7 +64,7 @@ export function ProgresoPage() {
         <h2 id="titulo-medidas" className="titular mb-1 text-3xl">
           Tus medidas
         </h2>
-        <p className="mb-4 text-grafito">Cómo cambian entre las evaluaciones que te hace el instructor.</p>
+        <p className="mb-4 text-grafito">Tu cuerpo y tu condición física entre las evaluaciones que te hace el instructor.</p>
         <Suspense
           fallback={
             <p className="text-grafito" role="status">
