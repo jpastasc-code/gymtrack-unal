@@ -1,6 +1,7 @@
 /**
  * Seed de GymTrack UNAL: usuarios de prueba de cada rol, catálogo de ejercicios del
- * gimnasio, franjas del gimnasio y de la cancha, y una evaluación + rutina de ejemplo.
+ * gimnasio, franjas del gimnasio y de la cancha, una rutina de ejemplo y el historial de la
+ * deportista principal (tres evaluaciones y ocho sesiones terminadas).
  *
  * Uso:  pnpm --filter api db:seed
  *
@@ -19,10 +20,12 @@ import {
   EJERCICIOS,
   EJERCICIOS_RETIRADOS,
   EVALUACION_DEMO,
+  EVALUACIONES_HISTORIAL,
   FRANJAS_CANCHA,
   FRANJAS_GIMNASIO,
   INSTRUCTOR_ID,
   RUTINA_DEMO,
+  SESIONES_DEMO,
   USUARIOS,
 } from './seed-data';
 
@@ -167,32 +170,33 @@ async function main(): Promise<void> {
   }
   console.log(`  1 cancha con ${FRANJAS_CANCHA.length} franjas`);
 
-  const { medidas, ...evaluacion } = EVALUACION_DEMO;
-  const datosEvaluacion = {
-    ...evaluacion,
-    fecha: new Date(evaluacion.fecha),
-    usuarioId: DEPORTISTA_ID,
-    instructorId: INSTRUCTOR_ID,
-  };
-  await prisma.evaluacion.upsert({
-    where: { id: evaluacion.id },
-    create: datosEvaluacion,
-    update: datosEvaluacion,
-  });
-  for (const m of medidas) {
-    await prisma.medida.upsert({
-      where: {
-        evaluacionId_tipo_nombre: {
-          evaluacionId: evaluacion.id,
-          tipo: m.tipo,
-          nombre: m.nombre,
-        },
-      },
-      create: { ...m, evaluacionId: evaluacion.id },
-      update: { valor: m.valor, unidad: m.unidad },
+  for (const { medidas, ...evaluacion } of [EVALUACION_DEMO, ...EVALUACIONES_HISTORIAL]) {
+    const datosEvaluacion = {
+      ...evaluacion,
+      fecha: new Date(evaluacion.fecha),
+      usuarioId: DEPORTISTA_ID,
+      instructorId: INSTRUCTOR_ID,
+    };
+    await prisma.evaluacion.upsert({
+      where: { id: evaluacion.id },
+      create: datosEvaluacion,
+      update: datosEvaluacion,
     });
+    for (const m of medidas) {
+      await prisma.medida.upsert({
+        where: {
+          evaluacionId_tipo_nombre: {
+            evaluacionId: evaluacion.id,
+            tipo: m.tipo,
+            nombre: m.nombre,
+          },
+        },
+        create: { ...m, evaluacionId: evaluacion.id },
+        update: { valor: m.valor, unidad: m.unidad },
+      });
+    }
   }
-  console.log('  1 evaluación de ejemplo');
+  console.log(`  ${1 + EVALUACIONES_HISTORIAL.length} evaluaciones de ejemplo`);
 
   const { ejercicios, ...rutina } = RUTINA_DEMO;
   const catalogo = await prisma.ejercicio.findMany({
@@ -229,6 +233,36 @@ async function main(): Promise<void> {
     }),
   ]);
   console.log('  1 rutina vigente de ejemplo');
+
+  // Historial de entrenamiento: sesiones ya terminadas, con ids fijos para no duplicarlas.
+  const nombresSeries = [...new Set(SESIONES_DEMO.flatMap((s) => s.series.map((x) => x.nombre)))];
+  const ejerciciosSeries = await prisma.ejercicio.findMany({
+    where: { nombre: { in: nombresSeries } },
+  });
+  const idEjercicio = new Map(ejerciciosSeries.map((e) => [e.nombre, e.id]));
+  for (const sesion of SESIONES_DEMO) {
+    const datosSesion = {
+      usuarioId: DEPORTISTA_ID,
+      rutinaId: rutina.id,
+      inicio: new Date(sesion.inicio),
+      fin: new Date(sesion.fin),
+    };
+    await prisma.sesion.upsert({
+      where: { id: sesion.id },
+      create: { id: sesion.id, ...datosSesion },
+      update: datosSesion,
+    });
+    await prisma.serieRegistrada.createMany({
+      data: sesion.series.map(({ nombre, ...serie }, i) => ({
+        ...serie,
+        sesionId: sesion.id,
+        ejercicioId: idEjercicio.get(nombre)!,
+        registradaEn: new Date(new Date(sesion.inicio).getTime() + (i + 1) * 3 * 60_000),
+      })),
+      skipDuplicates: true,
+    });
+  }
+  console.log(`  ${SESIONES_DEMO.length} sesiones de entrenamiento terminadas`);
   console.log('✅ Seed completo');
 }
 
