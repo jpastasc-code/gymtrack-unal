@@ -100,6 +100,24 @@ describe('reserva de cupo en el gimnasio (GYMM-27)', () => {
   })
 })
 
+describe('¿a qué hora ir? ocupación por franja', () => {
+  it('muestra la ocupación de cada franja del día y señala la más tranquila', async () => {
+    simularApi()
+    renderApp('/reservas/gimnasio')
+
+    const grafica = await screen.findByRole('figure', { name: '¿A qué hora ir?' })
+    // Hoy solo queda la franja de las 18:00 (la de las 6:00 ya pasó).
+    expect(grafica).toHaveTextContent('Queda una franja: 18:00–19:00, con 18 de 30 cupos reservados.')
+    const filas = within(within(grafica).getByRole('table')).getAllByRole('row').slice(1)
+    expect(filas.map((f) => f.textContent)).toEqual(['06:00–07:00 (ya pasó)0 de 30baja', '18:00–19:0018 de 30media'])
+
+    await userEvent.click(screen.getByRole('button', { name: 'Mañana' }))
+    expect(screen.getByRole('figure', { name: '¿A qué hora ir?' })).toHaveTextContent(
+      'Más tranquila: 08:00–09:00 (19 de 20). Más llena: 07:00–08:00 (20 de 20).',
+    )
+  })
+})
+
 describe('acceso al gimnasio (GYMM-32)', () => {
   it('registra entrada y salida, actualiza el aforo y muestra el cupo liberado', async () => {
     const gimnasio = structuredClone(GIMNASIO_BASE)
