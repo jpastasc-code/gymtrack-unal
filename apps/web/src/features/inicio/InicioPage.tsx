@@ -3,14 +3,15 @@ import { IconoFlecha } from '../../components/iconos'
 import { useEstadoApi } from '../../lib/api/sistema'
 import { usePermisos } from '../auth/permisos'
 import { useSesion } from '../auth/sesion'
+import { useVista } from '../auth/vista'
 import { AforoGimnasio } from '../gimnasio/AforoGimnasio'
 import { FilaIrAlPanel } from '../panel/CambioModo'
 
 const SECCIONES = [
-  { a: '/ficha', titulo: 'Ficha física', detalle: 'Tus evaluaciones con el instructor' },
-  { a: '/nutricion', titulo: 'Nutrición', detalle: 'Calorías y macronutrientes para tu objetivo' },
-  { a: '/progreso', titulo: 'Progreso', detalle: 'Cómo han cambiado tus cargas y medidas' },
-  { a: '/ejercicios', titulo: 'Catálogo de ejercicios', detalle: 'Cómo se hace cada ejercicio, por grupo muscular' },
+  { a: '/ficha', titulo: 'Ficha física', detalle: 'Tus evaluaciones con el instructor', esencial: false },
+  { a: '/nutricion', titulo: 'Nutrición', detalle: 'Calorías y macronutrientes para tu objetivo', esencial: false },
+  { a: '/progreso', titulo: 'Progreso', detalle: 'Cómo han cambiado tus cargas y medidas', esencial: true },
+  { a: '/ejercicios', titulo: 'Catálogo de ejercicios', detalle: 'Cómo se hace cada ejercicio, por grupo muscular', esencial: false },
 ]
 
 function saludo(fecha: Date): string {
@@ -23,6 +24,7 @@ function saludo(fecha: Date): string {
 export function InicioPage() {
   const { perfil } = useSesion()
   const { esPersonal } = usePermisos()
+  const { sencilla } = useVista()
   const hoy = new Date()
   const fecha = new Intl.DateTimeFormat('es-CO', {
     weekday: 'long',
@@ -61,7 +63,7 @@ export function InicioPage() {
                   <FilaIrAlPanel />
                 </li>
               )}
-              {SECCIONES.map((s) => (
+              {SECCIONES.filter((s) => !sencilla || s.esencial).map((s) => (
                 <li key={s.a} className="border-b border-linea">
                   <Link to={s.a} className="flex min-h-16 items-center gap-3 px-5 py-4 hover:bg-hueso md:px-1">
                     <div className="flex-1">
@@ -76,7 +78,16 @@ export function InicioPage() {
           </nav>
 
           <div className="px-5 md:px-1">
-            <EstadoServidor />
+            {sencilla ? (
+              <p className="mt-6 text-sm text-grafito">
+                Estás en la vista sencilla.{' '}
+                <Link to="/perfil" className="font-semibold text-negro underline underline-offset-4">
+                  Ver todas las secciones
+                </Link>
+              </p>
+            ) : (
+              <EstadoServidor />
+            )}
           </div>
         </div>
       </div>

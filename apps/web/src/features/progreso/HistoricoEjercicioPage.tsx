@@ -3,7 +3,9 @@ import { useNavigate, useParams } from 'react-router'
 import { Boton } from '../../components/Boton'
 import { Selector } from '../../components/Controles'
 import { AVISO, VACIO } from '../../components/estilos'
+import { MostrarMas } from '../../components/MostrarMas'
 import { Pantalla } from '../../components/Pantalla'
+import { useVista } from '../auth/vista'
 import { NOMBRE_GRUPO } from '../rutinas/ejercicios/api'
 import {
   formatoDia,
@@ -48,6 +50,7 @@ export function HistoricoEjercicioPage() {
 }
 
 function Historico({ historico: { ejercicio, mejorMarca, sesiones } }: { historico: HistoricoEjercicio }) {
+  const { sencilla } = useVista()
   return (
     <>
       <p className="-mt-3 mb-6 text-grafito">{NOMBRE_GRUPO[ejercicio.grupoMuscular]}</p>
@@ -80,7 +83,7 @@ function Historico({ historico: { ejercicio, mejorMarca, sesiones } }: { histori
       </Suspense>
 
       {sesiones.length > 0 && (
-        <>
+        <MostrarMas abierto={!sencilla} etiqueta="Ver sesión por sesión">
           <h2 className="titular mt-10 mb-4 text-3xl">Sesión por sesión</h2>
           <ol aria-label="Sesiones" className="flex flex-col gap-8">
             {sesiones.map((sesion) => (
@@ -106,7 +109,7 @@ function Historico({ historico: { ejercicio, mejorMarca, sesiones } }: { histori
               </li>
             ))}
           </ol>
-        </>
+        </MostrarMas>
       )}
     </>
   )
