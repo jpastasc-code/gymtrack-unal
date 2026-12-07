@@ -1,3 +1,4 @@
+import { MostrarMas } from '../../components/MostrarMas'
 import { OPCIONES_ACTIVIDAD } from '../auth/perfil'
 import type { Evaluacion, Medida } from './api'
 
@@ -11,7 +12,16 @@ const TITULO_TIPO: Record<Medida['tipo'], string> = {
 }
 
 /** Una evaluación con sus datos básicos y medidas. La usan el instructor (GYMM-13) y la ficha propia (GYMM-23). */
-export function TarjetaEvaluacion({ evaluacion: e, inicial }: { evaluacion: Evaluacion; inicial: boolean }) {
+export function TarjetaEvaluacion({
+  evaluacion: e,
+  inicial,
+  resumida = false,
+}: {
+  evaluacion: Evaluacion
+  inicial: boolean
+  /** Vista sencilla: solo los datos básicos; las medidas y observaciones quedan detrás de un botón. */
+  resumida?: boolean
+}) {
   const actividad = OPCIONES_ACTIVIDAD.find((o) => o.valor === e.nivelActividad)?.titulo
   const grupos = (['PERIMETRO', 'PLIEGUE', 'TEST_FISICO'] as const)
     .map((tipo) => ({ tipo, medidas: e.medidas.filter((m) => m.tipo === tipo) }))
@@ -34,23 +44,27 @@ export function TarjetaEvaluacion({ evaluacion: e, inicial }: { evaluacion: Eval
         <Dato nombre="IMC" valor={numero(e.imc)} />
       </dl>
 
-      {grupos.map((g) => (
-        <div key={g.tipo} className="mt-4">
-          <h3 className="font-semibold">{TITULO_TIPO[g.tipo]}</h3>
-          <dl>
-            {g.medidas.map((m) => (
-              <div key={m.nombre} className="flex justify-between border-b border-linea py-2">
-                <dt className="text-grafito">{m.nombre}</dt>
-                <dd className="font-semibold">
-                  {numero(m.valor)} {m.unidad}
-                </dd>
-              </div>
-            ))}
-          </dl>
-        </div>
-      ))}
+      {(grupos.length > 0 || e.observaciones) && (
+        <MostrarMas abierto={!resumida} etiqueta="Ver todas las medidas">
+        {grupos.map((g) => (
+          <div key={g.tipo} className="mt-4">
+            <h3 className="font-semibold">{TITULO_TIPO[g.tipo]}</h3>
+            <dl>
+              {g.medidas.map((m) => (
+                <div key={m.nombre} className="flex justify-between border-b border-linea py-2">
+                  <dt className="text-grafito">{m.nombre}</dt>
+                  <dd className="font-semibold">
+                    {numero(m.valor)} {m.unidad}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        ))}
 
-      {e.observaciones && <p className="mt-4 text-grafito">{e.observaciones}</p>}
+        {e.observaciones && <p className="mt-4 text-grafito">{e.observaciones}</p>}
+        </MostrarMas>
+      )}
     </article>
   )
 }

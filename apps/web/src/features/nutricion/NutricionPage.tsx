@@ -2,8 +2,10 @@ import { FRACCION_GRASAS, PROTEINA_G_POR_KG, type DatoFaltante, type Objetivo } 
 import { Link } from 'react-router'
 import { Boton } from '../../components/Boton'
 import { AVISO, ENLACE_PRIMARIO, VACIO } from '../../components/estilos'
+import { MostrarMas } from '../../components/MostrarMas'
 import { Pantalla } from '../../components/Pantalla'
 import { OPCIONES_ACTIVIDAD, OPCIONES_OBJETIVO } from '../auth/perfil'
+import { useVista } from '../auth/vista'
 import { faltantesDe, useMiRequerimiento, type MiRequerimiento } from './api'
 
 const kcal = (n: number) => n.toLocaleString('es-CO')
@@ -44,6 +46,7 @@ export function NutricionPage() {
 }
 
 function Resultado({ r }: { r: MiRequerimiento }) {
+  const { sencilla } = useVista()
   const actividad = OPCIONES_ACTIVIDAD.find((o) => o.valor === r.datos.nivelActividad)?.titulo ?? ''
   const objetivo = OPCIONES_OBJETIVO.find((o) => o.valor === r.datos.objetivo)?.titulo ?? ''
   const ajuste = Math.round((r.ajusteObjetivo - 1) * 100)
@@ -68,29 +71,31 @@ function Resultado({ r }: { r: MiRequerimiento }) {
 
       <Macronutrientes r={r} />
 
-      <section aria-labelledby="titulo-calculo" className="mt-8">
-        <h2 id="titulo-calculo" className="titular text-3xl">
-          Cómo se calcula
-        </h2>
-        <dl className="mt-3 border-t border-linea">
-          <Paso nombre="Metabolismo basal" detalle={`Fórmula de ${NOMBRE_FORMULA[r.formula]}`} valor={r.tmb} />
-          <Paso nombre="Con tu actividad" detalle={`${actividad}: × ${decimal(r.factorActividad)}`} valor={r.gastoDiario} />
-          <Paso
-            nombre="Ajuste por tu objetivo"
-            detalle={ajuste === 0 ? `${objetivo}: sin ajuste` : `${objetivo}: ${ajuste > 0 ? '+' : '−'}${Math.abs(ajuste)} %`}
-            valor={r.calorias}
-          />
-        </dl>
-        <p className="mt-4 text-sm text-grafito">
-          Con tu evaluación del {fechaLarga.format(new Date(r.datos.fechaEvaluacion))}: {decimal(r.datos.pesoKg!)} kg
-          {r.datos.porcentajeGrasa !== null ? ` y ${decimal(r.datos.porcentajeGrasa)} % de grasa.` : '.'}
-          {r.formula === 'MIFFLIN_ST_JEOR' &&
-            ' Como no tienes % de grasa registrado, se usan tu talla, edad y sexo. Si el instructor te lo mide, el cálculo será más preciso.'}
-        </p>
-        <Link to="/perfil" className="mt-2 inline-flex min-h-11 items-center font-semibold underline underline-offset-4">
-          Cambiar mi objetivo o actividad
-        </Link>
-      </section>
+      <MostrarMas abierto={!sencilla} etiqueta="Ver cómo se calcula">
+        <section aria-labelledby="titulo-calculo" className="mt-8">
+          <h2 id="titulo-calculo" className="titular text-3xl">
+            Cómo se calcula
+          </h2>
+          <dl className="mt-3 border-t border-linea">
+            <Paso nombre="Metabolismo basal" detalle={`Fórmula de ${NOMBRE_FORMULA[r.formula]}`} valor={r.tmb} />
+            <Paso nombre="Con tu actividad" detalle={`${actividad}: × ${decimal(r.factorActividad)}`} valor={r.gastoDiario} />
+            <Paso
+              nombre="Ajuste por tu objetivo"
+              detalle={ajuste === 0 ? `${objetivo}: sin ajuste` : `${objetivo}: ${ajuste > 0 ? '+' : '−'}${Math.abs(ajuste)} %`}
+              valor={r.calorias}
+            />
+          </dl>
+          <p className="mt-4 text-sm text-grafito">
+            Con tu evaluación del {fechaLarga.format(new Date(r.datos.fechaEvaluacion))}: {decimal(r.datos.pesoKg!)} kg
+            {r.datos.porcentajeGrasa !== null ? ` y ${decimal(r.datos.porcentajeGrasa)} % de grasa.` : '.'}
+            {r.formula === 'MIFFLIN_ST_JEOR' &&
+              ' Como no tienes % de grasa registrado, se usan tu talla, edad y sexo. Si el instructor te lo mide, el cálculo será más preciso.'}
+          </p>
+          <Link to="/perfil" className="mt-2 inline-flex min-h-11 items-center font-semibold underline underline-offset-4">
+            Cambiar mi objetivo o actividad
+          </Link>
+        </section>
+      </MostrarMas>
 
     </>
   )
