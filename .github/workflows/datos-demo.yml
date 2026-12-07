@@ -1,53 +1,23 @@
 name: Cargar datos de la demo
 
-# Corre el seed contra la base de producción con un botón, sin computador:
-# GitHub → Actions → "Cargar datos de la demo" → Run workflow (también desde la app de GitHub en el celular).
-# Es idempotente: se puede correr varias veces sin duplicar datos.
-#
-# Secretos del repositorio (Settings → Secrets and variables → Actions):
-#   DATABASE_URL               obligatorio: el mismo valor que tiene el API en Render.
-#   DIRECT_URL                 opcional: conexión directa (puerto 5432). Si falta, se usa DATABASE_URL.
-#   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY y SEED_PASSWORD
-#                              opcionales: solo si hay que crear también los usuarios de Supabase Auth
-#                              (por ejemplo, en un proyecto de Supabase nuevo).
-
 on:
   workflow_dispatch:
 
 jobs:
   seed:
-    name: Seed en producción
+    name: Contraseña de las cuentas de prueba
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 5
     steps:
-      - name: Revisar que exista el secreto DATABASE_URL
+      - name: Dejar gymtrack-demo en las cuentas @gymtrack.test
         env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          URL_BD: ${{ secrets.DIRECT_URL || secrets.DATABASE_URL }}
         run: |
-          if [ -z "$DATABASE_URL" ]; then
-            echo "::error::Falta el secreto DATABASE_URL. Agrégalo en Settings → Secrets and variables → Actions con el valor que tiene el API en Render."
-            exit 1
-          fi
-
-      - uses: actions/checkout@v7
-
-      # Usa la versión de pnpm declarada en "packageManager" del package.json raíz.
-      - uses: pnpm/action-setup@v6
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-          cache: pnpm
-
-      - name: Instalar dependencias
-        run: pnpm install --frozen-lockfile
-
-      - name: Cargar los datos de prueba
-        working-directory: apps/api
-        env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
-          DIRECT_URL: ${{ secrets.DIRECT_URL || secrets.DATABASE_URL }}
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-          SEED_PASSWORD: ${{ secrets.SEED_PASSWORD }}
-        run: pnpm run db:seed
+          URL="${URL_BD%%\?*}"
+          psql "$URL" -v ON_ERROR_STOP=1 <<'SQL'
+          SET search_path = extensions, public;
+          UPDATE auth.users
+             SET encrypted_password = crypt('gymtrack-demo', gen_salt('bf')), updated_at = now()
+           WHERE email LIKE '%@gymtrack.test';
+          SELECT email, email_confirmed_at IS NOT NULL AS confirmado FROM auth.users WHERE email LIKE '%@gymtrack.test' ORDER BY email;
+          SQL
