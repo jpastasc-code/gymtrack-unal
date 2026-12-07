@@ -1,11 +1,14 @@
 import { AVISO, VACIO } from '../../components/estilos'
+import { MostrarMas } from '../../components/MostrarMas'
 import { Pantalla } from '../../components/Pantalla'
+import { useVista } from '../auth/vista'
 import { useMiFicha } from './api'
 import { TarjetaEvaluacion } from './TarjetaEvaluacion'
 
 /** Ficha física propia: evaluación inicial y las posteriores, de la más reciente a la más antigua (GYMM-23). */
 export function FichaFisicaPage() {
   const ficha = useMiFicha()
+  const { sencilla } = useVista()
 
   return (
     <Pantalla titulo="Ficha física" volverA="/" estrecha>
@@ -28,13 +31,26 @@ export function FichaFisicaPage() {
         </p>
       )}
       {ficha.data && ficha.data.length > 0 && (
-        <ol aria-label="Mis evaluaciones" className="flex flex-col gap-10">
-          {ficha.data.map((e, i) => (
-            <li key={e.id}>
-              <TarjetaEvaluacion evaluacion={e} inicial={i === ficha.data.length - 1} />
-            </li>
-          ))}
-        </ol>
+        <>
+          <ol aria-label="Mis evaluaciones" className="flex flex-col gap-10">
+            {(sencilla ? ficha.data.slice(0, 1) : ficha.data).map((e, i) => (
+              <li key={e.id}>
+                <TarjetaEvaluacion evaluacion={e} inicial={i === ficha.data.length - 1} resumida={sencilla} />
+              </li>
+            ))}
+          </ol>
+          {sencilla && ficha.data.length > 1 && (
+            <MostrarMas abierto={false} etiqueta={`Ver evaluaciones anteriores (${ficha.data.length - 1})`}>
+              <ol aria-label="Evaluaciones anteriores" className="mt-6 flex flex-col gap-10">
+                {ficha.data.slice(1).map((e, i) => (
+                  <li key={e.id}>
+                    <TarjetaEvaluacion evaluacion={e} inicial={i + 1 === ficha.data.length - 1} resumida />
+                  </li>
+                ))}
+              </ol>
+            </MostrarMas>
+          )}
+        </>
       )}
     </Pantalla>
   )

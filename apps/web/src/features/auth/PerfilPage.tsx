@@ -16,6 +16,7 @@ import {
 } from './perfil'
 import { useSesion } from './sesion'
 import { NOMBRE_ROL } from './tipos'
+import { OPCIONES_VISTA, useVista } from './vista'
 
 /** Consulta y edición del perfil (GYMM-11). */
 export function PerfilPage() {
@@ -36,6 +37,8 @@ export function PerfilPage() {
       )}
 
       {perfil && <FormularioPerfil perfil={perfil} />}
+
+      <PreferenciaVista />
 
       <Boton variante="secundario" bloque className="mt-8" onClick={() => void cerrarSesion()}>
         Cerrar sesión
@@ -219,5 +222,34 @@ function FormularioPerfil({ perfil }: { perfil: Perfil }) {
         </div>
       </form>
     </>
+  )
+}
+
+/** Vista sencilla o completa de la app: se aplica al instante, sin guardar el formulario. */
+function PreferenciaVista() {
+  const { vista, cambiarVista } = useVista()
+  const [cambiada, setCambiada] = useState(false)
+  return (
+    <section className="mt-10 flex flex-col gap-3 border-t border-linea pt-8" aria-labelledby="titulo-vista">
+      <h2 id="titulo-vista" className="titular text-3xl">
+        Cómo ves la app
+      </h2>
+      <p className="-mt-1 text-grafito">Elige cuánta información quieres ver en tus pantallas. Puedes cambiarlo cuando quieras.</p>
+      <GrupoOpciones
+        leyenda="Vista"
+        nombre="vista"
+        opciones={OPCIONES_VISTA}
+        valor={vista}
+        onChange={(v) => {
+          cambiarVista(v)
+          setCambiada(true)
+        }}
+      />
+      {cambiada && (
+        <p role="status" className={AVISO_EXITO}>
+          Listo: ahora ves la app en vista {vista}.
+        </p>
+      )}
+    </section>
   )
 }
