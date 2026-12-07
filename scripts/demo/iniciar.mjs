@@ -186,6 +186,9 @@ console.log(`
 
   Usuarios de prueba (contraseña: \x1b[1m${CONTRASENA}\x1b[0m)
     deportista@gymtrack.test   Deportista con evaluación y rutina
+    deportista3@gymtrack.test  Valentina: pierde peso y grasa (Progreso)
+    deportista4@gymtrack.test  Mateo: gana fuerza (Progreso)
+    deportista5@gymtrack.test  Laura: recién empieza (Progreso)
     instructor@gymtrack.test   Instructor: catálogo y evaluaciones
     admin@gymtrack.test        Administrador
 

@@ -210,11 +210,14 @@ El seed crea un usuario por rol (la contraseña es la de `SEED_PASSWORD`; pídel
 
 | Correo                        | Rol                 |
 | ----------------------------- | ------------------- |
-| `deportista@gymtrack.test`    | DEPORTISTA (con evaluación y rutina vigente de ejemplo) |
+| `deportista@gymtrack.test`    | DEPORTISTA: Daniela, con rutina vigente, 3 evaluaciones y 8 sesiones |
 | `deportista2@gymtrack.test`   | DEPORTISTA          |
 | `instructor@gymtrack.test`    | INSTRUCTOR          |
 | `deportes@gymtrack.test`      | PERSONAL_DEPORTES   |
 | `admin@gymtrack.test`         | ADMIN               |
+| `deportista3@gymtrack.test`   | DEPORTISTA: Valentina, pierde peso y grasa (4 evaluaciones, 14 sesiones) |
+| `deportista4@gymtrack.test`   | DEPORTISTA: Mateo, gana masa muscular y fuerza (4 evaluaciones, 18 sesiones) |
+| `deportista5@gymtrack.test`   | DEPORTISTA: Laura, recién empieza (2 evaluaciones, 4 sesiones) |
 
 También carga 27 ejercicios, las franjas del gimnasio (L–V 6:00–21:00, sáb 8:00–13:00, cupo 30) y de la cancha sintética (L–V 14:00–21:00, sáb 8:00–17:00).
 
