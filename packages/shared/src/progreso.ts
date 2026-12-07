@@ -45,6 +45,8 @@ export interface PuntoEvolucion {
   cargaMaximaKg: number
   /** Volumen total: la suma de repeticiones × carga de cada serie. */
   volumenKg: number
+  /** Todas las repeticiones de la sesión: el progreso en ejercicios sin peso. */
+  repeticiones: number
 }
 
 /**
@@ -60,6 +62,7 @@ export function evolucionPorSesion(sesiones: readonly SesionConSeries[]): PuntoE
       fecha: s.fecha,
       cargaMaximaKg: Math.max(...s.series.map((serie) => serie.cargaKg)),
       volumenKg: Math.round(s.series.reduce((total, serie) => total + serie.cargaKg * serie.repeticiones, 0) * 10) / 10,
+      repeticiones: s.series.reduce((total, serie) => total + serie.repeticiones, 0),
     }))
     .sort((a, b) => a.fecha.localeCompare(b.fecha))
 }

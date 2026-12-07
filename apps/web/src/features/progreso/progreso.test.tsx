@@ -149,20 +149,34 @@ describe('evolución de cargas por ejercicio (GYMM-34)', () => {
     expect(evolucion).toHaveTextContent('Carga máxima: 50 kg el 5 de noviembre de 2026. Con una sesión más verás la tendencia.')
   })
 
-  it('en un ejercicio sin carga explica que el progreso está en las repeticiones', async () => {
+  it('en un ejercicio sin carga grafica las repeticiones', async () => {
     simularProgreso({
       '/api/progreso/ejercicios/e2': () =>
         json({
           ejercicio: { id: 'e2', nombre: 'Flexiones', grupoMuscular: 'PECHO' },
-          mejorMarca: { sesionId: 's1', numeroSerie: 1, cargaKg: 0, repeticiones: 20, fecha: LUNES },
-          sesiones: [{ sesionId: 's1', fecha: LUNES, series: [{ numeroSerie: 1, cargaKg: 0, repeticiones: 20 }] }],
+          mejorMarca: { sesionId: 's2', numeroSerie: 1, cargaKg: 0, repeticiones: 22, fecha: JUEVES },
+          sesiones: [
+            { sesionId: 's2', fecha: JUEVES, series: [{ numeroSerie: 1, cargaKg: 0, repeticiones: 22 }, { numeroSerie: 2, cargaKg: 0, repeticiones: 18 }] },
+            { sesionId: 's1', fecha: LUNES, series: [{ numeroSerie: 1, cargaKg: 0, repeticiones: 20 }] },
+          ],
         }),
     })
     renderApp('/progreso/ejercicios/e2')
 
     const evolucion = await screen.findByRole('region', { name: 'Tu evolución' })
-    expect(evolucion).toHaveTextContent(/sin carga, así que no hay kilos que graficar/)
+    expect(evolucion).toHaveTextContent('sin peso, así que tu progreso se mide en repeticiones')
     expect(within(evolucion).queryByRole('radio')).not.toBeInTheDocument()
+    expect(evolucion).toHaveTextContent('Repeticiones: de 20 rep el 2 de noviembre de 2026 a 40 rep el 5 de noviembre de 2026.')
+  })
+
+  it('en un ejercicio con peso también deja ver las repeticiones', async () => {
+    simularProgreso({ '/api/progreso/ejercicios/e1': () => json(HISTORICO) })
+    renderApp('/progreso/ejercicios/e1')
+
+    const evolucion = await screen.findByRole('region', { name: 'Tu evolución' })
+    await userEvent.click(within(evolucion).getByRole('radio', { name: /Repeticiones/ }))
+    // 12 el lunes; 8 + 6 el jueves.
+    expect(evolucion).toHaveTextContent('Repeticiones: de 12 rep el 2 de noviembre de 2026 a 14 rep el 5 de noviembre de 2026.')
   })
 
   it('un ejercicio que aún no hice no tiene gráfica', async () => {
@@ -215,11 +229,12 @@ describe('evolución de medidas corporales (GYMM-35)', () => {
 
     const medidas = await screen.findByRole('region', { name: 'Tus medidas' })
     const selector = await within(medidas).findByRole('combobox', { name: 'Medida' })
-    // Los tests físicos no son medidas corporales.
+    // También los tests de condición física.
     expect(within(selector).getAllByRole('option').map((o) => o.textContent)).toEqual([
       'Peso (kg)',
       'Porcentaje de grasa (%)',
       'Perímetro de cintura (cm)',
+      'Flexiones en 1 minuto (rep)',
     ])
     expect(medidas).toHaveTextContent('Peso: de 62,5 kg el 22 de septiembre de 2026 a 60 kg el 15 de octubre de 2026.')
 
