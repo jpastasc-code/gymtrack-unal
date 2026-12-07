@@ -23,9 +23,16 @@ Todas las cuentas usan la contraseña `gymtrack-demo`.
 
 ### Datos de la demo en producción
 
-Si se presenta en producción (Vercel + Render), el historial de Daniela (3 evaluaciones y 8 sesiones) se carga con un botón, también desde el celular:
+Si se presenta en producción (Vercel + Render), el historial de los deportistas de prueba se carga con un botón, también desde el celular:
 
-1. **Una sola vez:** en GitHub, *Settings → Secrets and variables → Actions → New repository secret*, crear `DATABASE_URL` con el mismo valor que tiene el API en Render (*Render → gymtrack-api → Environment*).
+| Cuenta | Para mostrar |
+| --- | --- |
+| `deportista@gymtrack.test` (Daniela) | El guion: 3 evaluaciones y 8 sesiones del Día 1. |
+| `deportista3@gymtrack.test` (Valentina) | Pérdida de peso y grasa: 4 evaluaciones (72,4 → 67,9 kg; cintura −5,5 cm) y 14 sesiones en circuito. |
+| `deportista4@gymtrack.test` (Mateo) | Ganancia de fuerza: 4 evaluaciones (+3,9 kg, brazo +2,6 cm) y 18 sesiones en pirámide (sentadilla 60 → 85 kg). |
+| `deportista5@gymtrack.test` (Laura) | Alguien que recién empieza: 2 evaluaciones y 4 sesiones. |
+
+1. **Una sola vez:** en GitHub, *Settings → Secrets and variables → Actions → New repository secret*, crear `DATABASE_URL` con el mismo valor que tiene el API en Render (*Render → gymtrack-api → Environment*). Para crear también las cuentas de inicio de sesión de los deportistas nuevos: `DIRECT_URL` (pooler en modo sesión, puerto 5432), `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` y `SEED_PASSWORD`.
 2. **Actions → Cargar datos de la demo → Run workflow.** Tarda unos 2 minutos y se puede repetir sin duplicar nada.
 
 ### El día anterior
