@@ -1194,3 +1194,37 @@ export const HISTORIALES: HistorialSeed[] = [
   MATEO,
   LAURA,
 ];
+
+/**
+ * Socios de ejemplo (inactivos: no aparecen en las listas del personal ni pueden entrar) que
+ * llenan las franjas del gimnasio de los próximos 7 días con reservas, para que la gráfica
+ * «¿A qué hora ir?» de la pantalla de Reservas muestre las horas pico reales del campus.
+ */
+export const SOCIOS_EJEMPLO = Array.from({ length: 30 }, (_, i) => {
+  const n = String(i + 1).padStart(2, '0');
+  return {
+    id: `00000000-0000-4000-a100-0000000000${n}`,
+    documento: `90000000${n}`,
+    correo: `socio${n}@ejemplo.gymtrack.test`,
+    nombres: `Socio ${n}`,
+    apellidos: 'Ejemplo',
+    activo: false,
+  };
+});
+
+/** Fracción del cupo que suele estar reservada a cada hora (lunes a viernes y sábado). */
+const AFLUENCIA_SEMANA: Record<number, number> = {
+  6: 0.85, 7: 0.75, 8: 0.45, 9: 0.25, 10: 0.2, 11: 0.3, 12: 0.6, 13: 0.55,
+  14: 0.25, 15: 0.2, 16: 0.35, 17: 0.8, 18: 0.95, 19: 0.7, 20: 0.4,
+};
+const AFLUENCIA_SABADO: Record<number, number> = { 8: 0.45, 9: 0.7, 10: 0.8, 11: 0.5, 12: 0.3 };
+/** Los viernes van menos; el lunes y el miércoles, más. 1 = lunes … 7 = domingo. */
+const FACTOR_DIA: Record<number, number> = { 1: 1, 2: 0.95, 3: 1, 4: 0.9, 5: 0.7, 6: 1, 7: 0 };
+
+/** Cuántos socios de ejemplo reservan una franja; siempre deja al menos 2 cupos libres. */
+export function reservasEjemplo(diaSemana: number, hora: number, cupo: number): number {
+  const base = (diaSemana === 6 ? AFLUENCIA_SABADO : AFLUENCIA_SEMANA)[hora] ?? 0.2;
+  const variacion = ((diaSemana * 7 + hora * 3) % 5) - 2;
+  const n = Math.round(cupo * base * FACTOR_DIA[diaSemana]) + variacion;
+  return Math.max(0, Math.min(cupo - 2, n, SOCIOS_EJEMPLO.length));
+}

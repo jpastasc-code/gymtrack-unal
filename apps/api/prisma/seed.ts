@@ -24,6 +24,8 @@ import {
   INSTRUCTOR_ID,
   USUARIOS,
   type HistorialSeed,
+  SOCIOS_EJEMPLO,
+  reservasEjemplo,
 } from './seed-data';
 
 const connectionString = process.env.DIRECT_URL ?? process.env.DATABASE_URL;
@@ -278,7 +280,46 @@ async function main(): Promise<void> {
       `${HISTORIALES.length} rutinas vigentes y ` +
       `${HISTORIALES.reduce((n, h) => n + h.sesiones.length, 0)} sesiones terminadas`,
   );
+  await sembrarReservasEjemplo();
   console.log('✅ Seed completo');
+}
+
+/**
+ * Reservas de los socios de ejemplo de hoy y los 6 días siguientes (hora de Colombia), con las
+ * horas pico del campus. Se borran y se vuelven a crear en cada corrida: siempre son de esta semana.
+ */
+async function sembrarReservasEjemplo(): Promise<void> {
+  for (const socio of SOCIOS_EJEMPLO) {
+    await prisma.usuario.upsert({
+      where: { id: socio.id },
+      create: { ...socio, rol: 'DEPORTISTA' },
+      update: { activo: false },
+    });
+  }
+  const ids = SOCIOS_EJEMPLO.map((s) => s.id);
+  const hoy = new Date(Date.now() - 5 * 3_600_000).toISOString().slice(0, 10);
+  const fechas = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(`${hoy}T00:00:00Z`);
+    d.setUTCDate(d.getUTCDate() + i);
+    return d;
+  });
+  await prisma.reservaGimnasio.deleteMany({
+    where: { usuarioId: { in: ids }, fecha: { gte: fechas[0] } },
+  });
+
+  const franjas = await prisma.franjaGimnasio.findMany({ where: { activa: true } });
+  const datos = fechas.flatMap((fecha) => {
+    const diaSemana = fecha.getUTCDay() === 0 ? 7 : fecha.getUTCDay();
+    return franjas
+      .filter((f) => f.diaSemana === diaSemana)
+      .flatMap((f) =>
+        ids
+          .slice(0, reservasEjemplo(diaSemana, f.horaInicio.getUTCHours(), f.cupoMaximo))
+          .map((usuarioId) => ({ usuarioId, franjaId: f.id, fecha })),
+      );
+  });
+  await prisma.reservaGimnasio.createMany({ data: datos, skipDuplicates: true });
+  console.log(`  ${datos.length} reservas de ejemplo para los próximos 7 días`);
 }
 
 main()

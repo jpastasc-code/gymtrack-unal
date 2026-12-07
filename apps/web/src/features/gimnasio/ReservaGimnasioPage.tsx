@@ -6,6 +6,7 @@ import { Pantalla } from '../../components/Pantalla'
 import { NOMBRE_DIA, diaYMes } from '../cancha/api'
 import { AccesoGimnasio } from './AccesoGimnasio'
 import { AforoGimnasio } from './AforoGimnasio'
+import { OcupacionDelDia } from './OcupacionDelDia'
 import {
   useCancelarCupo,
   useDisponibilidadGimnasio,
@@ -84,6 +85,8 @@ export function ReservaGimnasioPage() {
           <p className="mt-4 text-lg font-semibold">
             {NOMBRE_DIA[dia.diaSemana]} {diaYMes(dia.fecha)}
           </p>
+
+          <OcupacionDelDia dia={dia} />
 
           {aviso && (
             <p role={aviso.exito ? 'status' : 'alert'} className={`mt-3 ${aviso.exito ? AVISO_EXITO : `${AVISO} font-medium text-alerta`}`}>
