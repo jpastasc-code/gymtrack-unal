@@ -551,3 +551,77 @@ export const RUTINA_DEMO = {
     ]),
   ],
 };
+
+/**
+ * Historial de ejemplo de la deportista principal, para que Progreso y la ficha física tengan
+ * qué mostrar desde el primer inicio (demo final): dos evaluaciones más, después de la inicial…
+ */
+export const EVALUACIONES_HISTORIAL = [
+  {
+    id: '00000000-0000-4000-e000-000000000002',
+    fecha: '2026-10-20T15:00:00Z',
+    pesoKg: 62,
+    tallaCm: 165,
+    porcentajeGrasa: 23.6,
+    nivelActividad: 'MODERADO' as NivelActividad,
+    observaciones: 'Buen avance en fuerza de piernas.',
+    medidas: [
+      { tipo: 'PERIMETRO' as TipoMedida, nombre: 'Cintura', valor: 71.2, unidad: 'cm' },
+      { tipo: 'PERIMETRO' as TipoMedida, nombre: 'Cadera', valor: 97.5, unidad: 'cm' },
+      { tipo: 'PERIMETRO' as TipoMedida, nombre: 'Brazo relajado', valor: 27.8, unidad: 'cm' },
+      { tipo: 'PERIMETRO' as TipoMedida, nombre: 'Muslo', valor: 55.5, unidad: 'cm' },
+      { tipo: 'TEST_FISICO' as TipoMedida, nombre: 'Flexiones en 1 minuto', valor: 19, unidad: 'rep' },
+      { tipo: 'TEST_FISICO' as TipoMedida, nombre: 'Salto horizontal', valor: 169, unidad: 'cm' },
+    ],
+  },
+  {
+    id: '00000000-0000-4000-e000-000000000003',
+    fecha: '2026-11-24T15:00:00Z',
+    pesoKg: 61.6,
+    tallaCm: 165,
+    porcentajeGrasa: 22.8,
+    nivelActividad: 'MODERADO' as NivelActividad,
+    observaciones: 'Mantener la rutina y subir cargas en sentadilla.',
+    medidas: [
+      { tipo: 'PERIMETRO' as TipoMedida, nombre: 'Cintura', valor: 70.6, unidad: 'cm' },
+      { tipo: 'PERIMETRO' as TipoMedida, nombre: 'Cadera', valor: 97, unidad: 'cm' },
+      { tipo: 'PERIMETRO' as TipoMedida, nombre: 'Brazo relajado', valor: 28.1, unidad: 'cm' },
+      { tipo: 'PERIMETRO' as TipoMedida, nombre: 'Muslo', valor: 56, unidad: 'cm' },
+      { tipo: 'TEST_FISICO' as TipoMedida, nombre: 'Flexiones en 1 minuto', valor: 21, unidad: 'rep' },
+      { tipo: 'TEST_FISICO' as TipoMedida, nombre: 'Salto horizontal', valor: 173, unidad: 'cm' },
+    ],
+  },
+];
+
+/** …y ocho sesiones terminadas del Día 1, una por semana, con cargas que suben poco a poco. */
+const FECHAS_SESIONES = [
+  '2026-10-13',
+  '2026-10-20',
+  '2026-10-27',
+  '2026-11-03',
+  '2026-11-10',
+  '2026-11-17',
+  '2026-11-24',
+  '2026-12-01',
+];
+const CARGAS_POR_SESION: Record<string, number[]> = {
+  Sentadilla: [30, 32.5, 32.5, 35, 37.5, 37.5, 40, 42.5],
+  'Peso muerto': [35, 35, 37.5, 40, 40, 42.5, 45, 47.5],
+  'Hip thrust': [40, 45, 45, 50, 52.5, 55, 55, 60],
+};
+/** Repeticiones de las tres series: bajan un poco cuando la carga sube. */
+const REPETICIONES = [12, 11, 10];
+
+export const SESIONES_DEMO = FECHAS_SESIONES.map((fecha, i) => ({
+  id: `00000000-0000-4000-5000-${String(i + 1).padStart(12, '0')}`,
+  inicio: `${fecha}T13:00:00Z`,
+  fin: `${fecha}T14:05:00Z`,
+  series: Object.entries(CARGAS_POR_SESION).flatMap(([nombre, cargas]) =>
+    REPETICIONES.map((repeticiones, s) => ({
+      nombre,
+      numeroSerie: s + 1,
+      cargaKg: cargas[i],
+      repeticiones,
+    })),
+  ),
+}));
