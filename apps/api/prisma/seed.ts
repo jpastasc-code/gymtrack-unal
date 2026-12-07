@@ -286,7 +286,7 @@ async function main(): Promise<void> {
 
 /**
  * Reservas de los socios de ejemplo de hoy y los 6 días siguientes (hora de Colombia), con las
- * horas pico del campus. Se borran y se vuelven a crear en cada corrida: siempre son de esta semana.
+ * horas pico del gimnasio. Se borran y se vuelven a crear en cada corrida: siempre son de esta semana.
  */
 async function sembrarReservasEjemplo(): Promise<void> {
   for (const socio of SOCIOS_EJEMPLO) {

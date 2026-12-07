@@ -1198,7 +1198,8 @@ export const HISTORIALES: HistorialSeed[] = [
 /**
  * Socios de ejemplo (inactivos: no aparecen en las listas del personal ni pueden entrar) que
  * llenan las franjas del gimnasio de los próximos 7 días con reservas, para que la gráfica
- * «¿A qué hora ir?» de la pantalla de Reservas muestre las horas pico reales del campus.
+ * «¿A qué hora ir?» de la pantalla de Reservas muestre las horas pico reales del gimnasio:
+ * hacia las 10:30 y las 11 a. m. y a las 6 p. m.
  */
 export const SOCIOS_EJEMPLO = Array.from({ length: 30 }, (_, i) => {
   const n = String(i + 1).padStart(2, '0');
@@ -1214,10 +1215,10 @@ export const SOCIOS_EJEMPLO = Array.from({ length: 30 }, (_, i) => {
 
 /** Fracción del cupo que suele estar reservada a cada hora (lunes a viernes y sábado). */
 const AFLUENCIA_SEMANA: Record<number, number> = {
-  6: 0.85, 7: 0.75, 8: 0.45, 9: 0.25, 10: 0.2, 11: 0.3, 12: 0.6, 13: 0.55,
-  14: 0.25, 15: 0.2, 16: 0.35, 17: 0.8, 18: 0.95, 19: 0.7, 20: 0.4,
+  6: 0.4, 7: 0.35, 8: 0.3, 9: 0.5, 10: 0.85, 11: 0.92, 12: 0.55, 13: 0.4,
+  14: 0.25, 15: 0.2, 16: 0.3, 17: 0.6, 18: 0.95, 19: 0.6, 20: 0.3,
 };
-const AFLUENCIA_SABADO: Record<number, number> = { 8: 0.45, 9: 0.7, 10: 0.8, 11: 0.5, 12: 0.3 };
+const AFLUENCIA_SABADO: Record<number, number> = { 8: 0.35, 9: 0.55, 10: 0.8, 11: 0.85, 12: 0.4 };
 /** Los viernes van menos; el lunes y el miércoles, más. 1 = lunes … 7 = domingo. */
 const FACTOR_DIA: Record<number, number> = { 1: 1, 2: 0.95, 3: 1, 4: 0.9, 5: 0.7, 6: 1, 7: 0 };
 
