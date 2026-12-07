@@ -73,6 +73,7 @@ Antes de escribir clases, busca aquí:
 | Un estado vacío | `VACIO` | `components/estilos.ts` |
 | Una pantalla que llega en otra historia | `EnConstruccion` | `components/EnConstruccion.tsx` |
 | Una gráfica de un valor en el tiempo (con resumen y tabla accesible) | `GraficaEvolucion` (cárgala con `lazy`) | `components/GraficaEvolucion.tsx` |
+| Un detalle que la vista sencilla esconde detrás de un botón | `MostrarMas` (`abierto` = vista completa) | `components/MostrarMas.tsx` |
 | Un ícono | `iconos.tsx` (trazo de 24×24, heredan el color del texto) | `components/iconos.tsx` |
 
 Formas:
