@@ -25,7 +25,7 @@ Todas las cuentas usan la contraseña `gymtrack-demo`.
 
 - [ ] Actualizar `main`, `pnpm install` y correr `pnpm demo` de principio a fin una vez.
 - [ ] Hacer el ensayo completo con el cronómetro y anotar el tiempo de cada bloque.
-- [ ] Preparar datos para Progreso y la precarga: con Daniela, entrenar el **Día 1** dos veces y registrar 2 o 3 series de **Sentadilla** con cargas que suban (por ejemplo 40 kg y luego 45 kg). Sin sesiones terminadas, Progreso aparece vacío.
+- [ ] Revisar que el seed trae el historial de Daniela: **Progreso** con Sentadilla, Peso muerto y Hip thrust (8 sesiones, del 13 de octubre al 1 de diciembre) y **Ficha física** con 3 evaluaciones. Ya no hace falta entrenar antes para llenar Progreso.
 - [ ] Grabar un video corto de cada bloque como plan B.
 - [ ] Si se va a mostrar la instalación en un celular real, dejar la PWA instalada desde la URL con HTTPS (en Android: menú ⋮ → **Instalar app**; en iPhone, Safari: **Compartir → Agregar a inicio**).
 
@@ -37,7 +37,7 @@ Todas las cuentas usan la contraseña `gymtrack-demo`.
 - [ ] Zoom del navegador al 125 % en la pantalla del personal para que se lea desde el fondo.
 - [ ] Silenciar notificaciones del sistema.
 
-Si el guion se ensaya varias veces con los mismos datos, la Ficha física y las rutinas anteriores se van llenando. Para volver al seed: `docker compose -f compose.demo.yaml down -v` y otra vez `pnpm demo` (y repetir la preparación de Progreso).
+Si el guion se ensaya varias veces con los mismos datos, la Ficha física y las rutinas anteriores se van llenando. Para volver al seed: `docker compose -f compose.demo.yaml down -v` y otra vez `pnpm demo`.
 
 ## El recorrido
 
@@ -67,7 +67,7 @@ Si el guion se ensaya varias veces con los mismos datos, la Ficha física y las 
 | ----- | -------- |
 | | Computador (Iván) |
 
-1. **Panel → Evaluaciones**, buscar "Daniela" y abrirla. Se ve la evaluación inicial del 22 de septiembre.
+1. **Panel → Evaluaciones**, buscar "Daniela" y abrirla. Se ven sus tres evaluaciones: 22 de septiembre, 20 de octubre y 24 de noviembre.
 2. **Registrar evaluación**: Peso `61`, Talla `165`, Porcentaje de grasa `22`, Cintura `70`, Flexiones en 1 minuto `22`. **Guardar evaluación**.
 3. Mostrar que la nueva queda arriba y que la anterior no cambió.
 4. Opcional: escribir un peso imposible (por ejemplo `500`) para mostrar el mensaje de rango.
@@ -110,7 +110,7 @@ Si el guion se ensaya varias veces con los mismos datos, la Ficha física y las 
 3. **Sin conexión:** en DevTools, Network → *Offline* (en un celular real, modo avión). Registrar la serie 2. Aparece *Sin conexión con el servidor* y la serie queda guardada en el celular.
 4. Volver a conectar: la serie se envía sola y el aviso desaparece.
 5. **Terminar sesión → Sí, terminar sesión**.
-6. **Progreso → Sentadilla**: la gráfica de carga sesión por sesión con la serie de hoy, y *Tus medidas* con las dos evaluaciones.
+6. **Progreso → Sentadilla**: la gráfica de carga sesión por sesión con la serie de hoy, y *Tus medidas* con las cuatro evaluaciones (las tres del seed y la de hoy). En el selector también están los tests de condición física.
 
 **La idea:** en el gimnasio la señal va y viene, y ninguna serie se pierde ni se duplica (DT-14).
 
