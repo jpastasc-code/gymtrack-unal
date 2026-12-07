@@ -1,53 +1,47 @@
 name: Cargar datos de la demo
 
-# Corre el seed contra la base de producción con un botón, sin computador:
-# GitHub → Actions → "Cargar datos de la demo" → Run workflow (también desde la app de GitHub en el celular).
-# Es idempotente: se puede correr varias veces sin duplicar datos.
-#
-# Secretos del repositorio (Settings → Secrets and variables → Actions):
-#   DATABASE_URL               obligatorio: el mismo valor que tiene el API en Render.
-#   DIRECT_URL                 opcional: conexión directa (puerto 5432). Si falta, se usa DATABASE_URL.
-#   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY y SEED_PASSWORD
-#                              opcionales: solo si hay que crear también los usuarios de Supabase Auth
-#                              (por ejemplo, en un proyecto de Supabase nuevo).
-
 on:
   workflow_dispatch:
 
 jobs:
   seed:
-    name: Seed en producción
+    name: Aforo en vivo (3 personas)
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 100
     steps:
-      - name: Revisar que exista el secreto DATABASE_URL
+      - name: Mantener 3 personas dentro del gimnasio
         env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          URL_BD: ${{ secrets.DIRECT_URL || secrets.DATABASE_URL }}
         run: |
-          if [ -z "$DATABASE_URL" ]; then
-            echo "::error::Falta el secreto DATABASE_URL. Agrégalo en Settings → Secrets and variables → Actions con el valor que tiene el API en Render."
-            exit 1
-          fi
+          URL="${URL_BD%%\?*}"
+          for i in $(seq 1 90); do
+            psql "$URL" -v ON_ERROR_STOP=1 -q <<'SQL'
+          INSERT INTO reserva_gimnasio (id, usuario_id, franja_id, fecha, estado)
+          SELECT gen_random_uuid(), u.id, f.id, (now() AT TIME ZONE 'America/Bogota')::date, 'CONFIRMADA'
+          FROM usuario u,
+               (SELECT id FROM franja_gimnasio
+                 WHERE activa
+                   AND dia_semana = extract(isodow FROM now() AT TIME ZONE 'America/Bogota')::int
+                   AND hora_inicio <= (now() AT TIME ZONE 'America/Bogota')::time
+                   AND hora_fin > (now() AT TIME ZONE 'America/Bogota')::time
+                 ORDER BY cupo_maximo DESC LIMIT 1) f
+          WHERE u.correo IN ('socio01@ejemplo.gymtrack.test', 'socio02@ejemplo.gymtrack.test', 'socio03@ejemplo.gymtrack.test')
+          ON CONFLICT DO NOTHING;
 
-      - uses: actions/checkout@v7
-
-      # Usa la versión de pnpm declarada en "packageManager" del package.json raíz.
-      - uses: pnpm/action-setup@v6
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-          cache: pnpm
-
-      - name: Instalar dependencias
-        run: pnpm install --frozen-lockfile
-
-      - name: Cargar los datos de prueba
-        working-directory: apps/api
-        env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
-          DIRECT_URL: ${{ secrets.DIRECT_URL || secrets.DATABASE_URL }}
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-          SEED_PASSWORD: ${{ secrets.SEED_PASSWORD }}
-        run: pnpm run db:seed
+          INSERT INTO registro_acceso (id, usuario_id, reserva_id, entrada)
+          SELECT gen_random_uuid(), r.usuario_id, r.id, now()
+          FROM reserva_gimnasio r
+          JOIN franja_gimnasio f ON f.id = r.franja_id
+          JOIN usuario u ON u.id = r.usuario_id
+          WHERE u.correo IN ('socio01@ejemplo.gymtrack.test', 'socio02@ejemplo.gymtrack.test', 'socio03@ejemplo.gymtrack.test')
+            AND r.estado = 'CONFIRMADA'
+            AND r.fecha = (now() AT TIME ZONE 'America/Bogota')::date
+            AND f.dia_semana = extract(isodow FROM now() AT TIME ZONE 'America/Bogota')::int
+            AND f.hora_inicio <= (now() AT TIME ZONE 'America/Bogota')::time
+            AND f.hora_fin > (now() AT TIME ZONE 'America/Bogota')::time
+            AND NOT EXISTS (SELECT 1 FROM registro_acceso a WHERE a.usuario_id = r.usuario_id AND a.salida IS NULL)
+            AND NOT EXISTS (SELECT 1 FROM registro_acceso a WHERE a.reserva_id = r.id);
+          SQL
+            psql "$URL" -Atc "SELECT 'presentes: ' || count(*) FROM registro_acceso WHERE salida IS NULL"
+            sleep 60
+          done
